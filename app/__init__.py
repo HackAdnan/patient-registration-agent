@@ -20,6 +20,8 @@ def create_app(overrides: dict | None = None) -> Flask:
         level=app.config["LOG_LEVEL"],
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
+    # basicConfig does nothing if the host has already set up logging, as Vercel may.
+    logging.getLogger().setLevel(app.config["LOG_LEVEL"])
     init_database(app)
 
     from .api.patients import bp as patients_bp
@@ -38,8 +40,8 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     @app.get("/health")
     def health():
-        # Deliberately does not touch the database: an uptime monitor calls this
-        # every few minutes, and querying would stop Neon from ever suspending.
+        # Deliberately does not touch the database, so that monitoring this URL
+        # doesn't stop Neon from suspending when idle.
         return success({"status": "ok"})
 
     return app

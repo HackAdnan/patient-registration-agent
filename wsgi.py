@@ -1,4 +1,4 @@
-"""Entry point: `gunicorn wsgi:app` in production, `python wsgi.py` locally."""
+"""Entry point. Vercel serves the `app` object; run `python wsgi.py` locally."""
 
 from dotenv import load_dotenv
 

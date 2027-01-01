@@ -6,7 +6,7 @@ DEFAULT_DATABASE_URL = "sqlite:///patients.db"
 
 
 def normalize_database_url(url: str) -> str:
-    """Point plain Postgres URLs (as issued by Neon/Render) at the psycopg 3 driver."""
+    """Point plain Postgres URLs (as issued by Neon) at the psycopg 3 driver."""
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
             return "postgresql+psycopg://" + url[len(prefix):]

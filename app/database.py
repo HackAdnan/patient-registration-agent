@@ -22,7 +22,9 @@ def init_database(app: Flask) -> None:
         options = {
             "pool_pre_ping": True,
             "pool_recycle": 280,
-            "connect_args": {"connect_timeout": 8},
+            # Neon's pooler hands each transaction a different connection, so
+            # server-side prepared statements can't be relied on.
+            "connect_args": {"connect_timeout": 8, "prepare_threshold": None},
         }
     engine = create_engine(url, **options)
     app.extensions["db_engine"] = engine

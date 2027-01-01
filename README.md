@@ -62,8 +62,8 @@ flowchart LR
 | Telephony and voice | Vapi | Includes a free U.S. number, and handles speech and interruptions, so the work goes into the conversation and the backend |
 | LLM | Gemini Flash-Lite | Free tier, low latency and tool calling. Groq's free tier was the alternative, but its per-minute token limit is tight for a live call that resends the conversation every turn |
 | Backend | Flask, SQLAlchemy | Small and explicit. The app factory makes it easy to test |
-| Database | Neon Postgres | Real types and constraints, and a free plan that doesn't expire. Render's free Postgres is deleted after 30 days, and its free disk is wiped on restart, which rules out SQLite |
-| Hosting | Render | Free, deploys from GitHub, configured by `render.yaml` |
+| Database | Neon Postgres | Real types and constraints, and a free plan that doesn't expire. Free hosts don't keep files between restarts, which rules out SQLite in production |
+| Hosting | Vercel | Free, and deploys from GitHub. Render was the first choice, but it asked for a payment card, and its free plan takes about a minute to wake after 15 idle minutes, which is too long for a caller |
 
 ## REST API
 
@@ -140,15 +140,14 @@ The tests cover validation, the API, and the voice flow by sending the webhook t
 
 ## Deploy it
 
-1. **Neon:** create a project in AWS US West (Oregon) and copy the connection string.
-2. **Render:** choose New > Blueprint and select this repository. Enter `DATABASE_URL` and `VAPI_WEBHOOK_SECRET` when asked. Tables and two demo patients are created on startup.
+1. **Neon:** create a project in AWS US West 2 (Oregon) and copy the connection string, with connection pooling on.
+2. **Vercel:** import this repository and add `DATABASE_URL` and `VAPI_WEBHOOK_SECRET` as environment variables before the first deploy. `vercel.json` sets the region to match the database, and creates the tables and two demo patients during the build.
 3. **Google AI Studio:** create an API key. In the Vapi dashboard, add it under Integrations > Google Gemini.
 4. **Vapi:** put `VAPI_API_KEY`, `PUBLIC_BASE_URL` and the same `VAPI_WEBHOOK_SECRET` in your local `.env`, then run `python -m scripts.setup_vapi`. It creates the assistant, attaches a free number and prints it. Run it again after any change to the prompt or tools.
-5. **Uptime monitor:** have a free service such as UptimeRobot request `/health` every 5 minutes. Render's free plan otherwise sleeps after 15 idle minutes and takes about a minute to wake, which a caller would notice.
 
 ## Logs
 
-Everything goes to stdout. `patient_saved` has the final payload, `call_ended` has the full transcript, `call_outcome` has whatever was collected, and `tool_failed` has the error and its arguments. Transcripts are also stored in the database and shown in the dashboard.
+Everything goes to stdout. `patient_saved` has the final payload, `call_ended` has the full transcript, `call_outcome` has whatever was collected, and `tool_failed` has the error and its arguments. On Vercel, see the project's Logs tab. Free-plan logs are kept only briefly, so transcripts and collected details are also stored in the database and shown in the dashboard.
 
 ## Trade-offs and limitations
 
@@ -157,8 +156,9 @@ Everything goes to stdout. `patient_saved` has the final payload, `call_ended` h
 - **Names can't contain spaces**, following the data model. Ava stores "De La Cruz" as "De-La-Cruz" and tells the caller.
 - **Phone checks are deliberately loose:** ten digits with an area code that doesn't start with 0 or 1. Stricter numbering rules would reject the fictional 555 numbers people use in tests.
 - **Duplicate detection is for calls only.** `POST /patients` always creates a record, because relatives can share a phone number.
-- **Free tiers have limits.** Vapi's starter credit covers a limited number of calls, and Gemini's free quota is capped per minute and per day.
-- **No migrations.** Tables are created on startup if they don't exist, so changing a column needs a manual step.
+- **Free tiers have limits.** Vapi's $5 starter credit covers a limited number of calls, and Gemini 3.1 Flash-Lite's free quota is 15 requests a minute and 500 a day.
+- **The first request after a quiet period is slower,** because the function and the database both have to wake. Vapi notifies the server as soon as a call connects, so this usually happens during the greeting.
+- **No migrations.** Tables are created during the build if they don't exist, so changing a column needs a manual step.
 - **`GET /patients` isn't paginated.**
 - **Free Vapi numbers may reject calls from outside the U.S.** From elsewhere, use "Talk" in the Vapi dashboard.
 
