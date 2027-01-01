@@ -127,9 +127,10 @@ def save_patient(session: Session, call: Call, arguments: dict) -> dict:
     return {
         "ok": True,
         "next": (
-            f"{'Updated' if was_edit else 'Registered'} successfully. Tell them they're all "
-            f"set, {patient.first_name}, then call endCall. If they want to register someone "
-            "else first, call start_over and begin with that person's name; this record is safe."
+            f"{'Updated' if was_edit else 'Registered'} successfully. Say: \"You're all set, "
+            f"{patient.first_name}. Is there anything else I can help you with?\" Do not call "
+            "endCall until they have answered. If they want to register someone else, call "
+            "start_over and begin with that person's name; this record is safe."
         ),
     }
 
@@ -171,13 +172,17 @@ def _make_offer(session: Session, call: Call) -> dict | None:
         existing = calls.find_existing_patient(session, call)
         if existing:
             name = f"{existing.first_name} {existing.last_name}"
+            if_yes = (
+                "call begin_update with the date of birth they already gave"
+                if call.draft.get("date_of_birth")
+                else "ask for their date of birth, wait for the answer, and then call begin_update"
+            )
             return {
                 "existing_patient": name,
                 "next": (
                     f'Say: "It looks like we already have a record for {name}. Would you like '
-                    'to update your information instead?" If yes, get their date of birth if '
-                    "you don't have it, and call begin_update. If no, or if that is someone "
-                    "else, carry on with a new registration."
+                    f'to update your information instead?" If yes, {if_yes}. If no, or if '
+                    "that is someone else, carry on with a new registration."
                 ),
             }
     return None

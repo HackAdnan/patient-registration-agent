@@ -14,7 +14,7 @@ import sys
 import requests
 from dotenv import load_dotenv
 
-from voice_agent.assistant import ASSISTANT_NAME, build_assistant
+from voice_agent.assistant import ASSISTANT_NAME, DEFAULT_LLM_MODEL, build_assistant
 
 API = "https://api.vapi.ai"
 PHONE_NAME = "Patient Registration Line"
@@ -93,7 +93,7 @@ def main() -> None:
         server_url="https://example.com" if arguments.dry_run
         else require_env("PUBLIC_BASE_URL").rstrip("/"),
         secret="<secret>" if arguments.dry_run else require_env("VAPI_WEBHOOK_SECRET"),
-        llm_model=os.environ.get("LLM_MODEL", "").strip() or "gemini-3.1-flash-lite",
+        llm_model=os.environ.get("LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL,
         transcriber_language=os.environ.get("TRANSCRIBER_LANGUAGE", "").strip() or "multi",
     )
     if arguments.dry_run:

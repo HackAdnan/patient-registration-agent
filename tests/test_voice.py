@@ -31,7 +31,7 @@ def test_full_registration(client, phone):
     assert "Austin, Texas, 7 8 7 0 1" in read_back
     assert all_patients(client) == []  # nothing is saved before confirmation
 
-    assert "Maria" in call.tool("save_patient", caller_confirmed=True)["next"]
+    assert "You're all set, Maria" in call.tool("save_patient", caller_confirmed=True)["next"]
     [patient] = all_patients(client)
     assert patient["last_name"] == "Davis"
 

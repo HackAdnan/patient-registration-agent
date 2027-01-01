@@ -10,6 +10,7 @@ from app.models import SEX_VALUES
 from app.validation import FIELDS
 
 ASSISTANT_NAME = "Patient Registration Agent"
+DEFAULT_LLM_MODEL = "gemini-3.1-flash-lite"
 PROMPT_PATH = Path(__file__).with_name("system_prompt.md")
 
 FIRST_MESSAGE = (
@@ -22,7 +23,8 @@ FIELD_DESCRIPTIONS = {
     "last_name": "Patient's last name. Letters, hyphens and apostrophes only.",
     "date_of_birth": "Date of birth as MM/DD/YYYY with a four-digit year.",
     "sex": "As stated by the caller.",
-    "phone_number": "Every digit the caller gave, digits only, even if there are too few.",
+    "phone_number": "Exactly the digits the caller said. If they said only 7, send 7. "
+    "Never add an area code they did not say.",
     "email": "Email address in written form, like jane.doe@gmail.com.",
     "address_line_1": "Street number and street name.",
     "address_line_2": "Apartment, suite or unit, like Apt 4B.",
@@ -171,7 +173,8 @@ def _build_tools(server: dict) -> list[dict]:
         tool(
             "begin_update",
             "Open the caller's existing record for changes. Use only after record_details "
-            "reported an existing patient and the caller agreed to update it.",
+            "reported an existing patient, the caller agreed to update it, and the caller has said "
+            "their date of birth. Never guess the date: ask for it first.",
             {"date_of_birth": field_schemas["date_of_birth"]},
             ["date_of_birth"],
         ),

@@ -4,9 +4,9 @@ Call a U.S. phone number, talk to Ava, and get registered as a patient. She coll
 
 | | |
 |---|---|
-| **Phone number** | `TODO: add after deployment` |
-| **API base URL** | `TODO: add after deployment` |
-| **Dashboard** | `<API base URL>/dashboard` |
+| **Phone number** | **+1 (720) 743-3166** |
+| **API base URL** | https://patient-registration-agent-kohl.vercel.app |
+| **Dashboard** | https://patient-registration-agent-kohl.vercel.app/dashboard |
 | **Credentials** | None needed for the API or the dashboard |
 
 This is a technical assessment, not a healthcare product. Please use made-up patient details.
@@ -14,7 +14,7 @@ This is a technical assessment, not a healthcare product. Please use made-up pat
 ## Try it
 
 1. Call the number and register. Interrupt, correct a spelling, give a future birth date, or ask to start over.
-2. Open the dashboard, or run `curl "<API base URL>/patients?last_name=Davis"`.
+2. Open the dashboard, or run `curl "https://patient-registration-agent-kohl.vercel.app/patients?last_name=Davis"`.
 3. Call again and give the same phone number. Ava recognizes the record and offers to update it.
 4. Hang up halfway through a registration, then call back from the same phone and give the same name. Ava offers to pick up where you left off.
 
@@ -81,7 +81,7 @@ Every response has the shape `{ "data": ..., "error": null }`. On failure `data`
 Status codes: **400** malformed JSON, ID or filter · **404** not found or deleted · **422** a field failed validation · **500** unexpected error, with details logged and never returned.
 
 ```bash
-curl -X POST "$BASE/patients" -H "Content-Type: application/json" -d '{
+curl -X POST "https://patient-registration-agent-kohl.vercel.app/patients" -H "Content-Type: application/json" -d '{
   "first_name": "Maria", "last_name": "Davis", "date_of_birth": "03/05/1985",
   "sex": "Female", "phone_number": "(415) 555-0123", "address_line_1": "12 Oak Street",
   "city": "Austin", "state": "TX", "zip_code": "78701"
@@ -125,6 +125,10 @@ pytest
 
 The tests cover validation, the API, and the voice flow by sending the webhook the same messages Vapi does. To run them on Postgres as well, as CI does, set `TEST_DATABASE_URL` to a **throwaway** database, because its tables are dropped.
 
+### Test the conversation without phone calls
+
+`python -m scripts.chat` lets you talk to Ava by text. It sends the same prompt and tools to the same Gemini model, and runs the webhook code in-process against your local database. It uses no Vapi credit, so it's the quickest way to check a prompt change. It needs `GEMINI_API_KEY` in `.env`.
+
 ### Environment variables
 
 | Variable | Used by | Purpose |
@@ -134,7 +138,8 @@ The tests cover validation, the API, and the voice flow by sending the webhook t
 | `LOG_LEVEL` | Server | Optional, defaults to `INFO` |
 | `VAPI_API_KEY` | Setup script | Vapi private key |
 | `PUBLIC_BASE_URL` | Setup script | Deployed URL that Vapi should call |
-| `LLM_MODEL` | Setup script | Optional, defaults to `gemini-3.1-flash-lite` |
+| `GEMINI_API_KEY` | Text chat script | Only for testing by text. Phone calls use the key saved in Vapi |
+| `LLM_MODEL` | Setup and text chat scripts | Optional, defaults to `gemini-3.1-flash-lite` |
 | `TRANSCRIBER_LANGUAGE` | Setup script | Optional, defaults to `multi`. Use `en` for English only |
 | `PHONE_AREA_CODE` | Setup script | Optional preferred area code for the free number |
 
@@ -157,6 +162,7 @@ Everything goes to stdout. `patient_saved` has the final payload, `call_ended` h
 - **Phone checks are deliberately loose:** ten digits with an area code that doesn't start with 0 or 1. Stricter numbering rules would reject the fictional 555 numbers people use in tests.
 - **Duplicate detection is for calls only.** `POST /patients` always creates a record, because relatives can share a phone number.
 - **Free tiers have limits.** Vapi's $5 starter credit covers a limited number of calls, and Gemini 3.1 Flash-Lite's free quota is 15 requests a minute and 500 a day.
+- **There is one LLM provider and no fallback.** Google's free tier sometimes answers that the model is overloaded, and a call can end if that happens partway through. What the caller gave so far is kept, so they can call back and resume.
 - **The first request after a quiet period is slower,** because the function and the database both have to wake. Vapi notifies the server as soon as a call connects, so this usually happens during the greeting.
 - **No migrations.** Tables are created during the build if they don't exist, so changing a column needs a manual step.
 - **`GET /patients` isn't paginated.**
