@@ -1,0 +1,68 @@
+"""Read-only staff dashboard, rendered on the server. Jinja escapes all patient data."""
+
+import uuid
+
+from flask import Blueprint, abort, render_template, request
+
+from ..database import session_scope
+from ..services import calls, patients
+from ..validation import sanitize
+
+bp = Blueprint(
+    "dashboard",
+    __name__,
+    url_prefix="/dashboard",
+    template_folder="templates",
+    static_folder="static",
+)
+
+
+@bp.app_template_filter("phone")
+def format_phone(digits: str | None) -> str:
+    if not digits or len(digits) != 10:
+        return digits or ""
+    return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
+
+
+@bp.app_template_filter("timestamp")
+def format_timestamp(value) -> str:
+    return patients.format_timestamp(value) or ""
+
+
+@bp.app_template_filter("date")
+def format_date(value) -> str:
+    return patients.format_date(value)
+
+
+@bp.get("")
+def patient_list():
+    term = sanitize(request.args.get("q", ""))
+    with session_scope() as session:
+        return render_template(
+            "patients.html", patients=patients.search_patients(session, term), term=term
+        )
+
+
+@bp.get("/patients/<uuid:patient_id>")
+def patient_detail(patient_id: uuid.UUID):
+    with session_scope() as session:
+        return render_template(
+            "patient.html",
+            patient=patients.get_patient(session, patient_id),
+            calls=calls.list_calls_for_patient(session, patient_id),
+        )
+
+
+@bp.get("/calls")
+def call_list():
+    with session_scope() as session:
+        return render_template("calls.html", calls=calls.list_recent_calls(session))
+
+
+@bp.get("/calls/<call_id>")
+def call_detail(call_id: str):
+    with session_scope() as session:
+        call = calls.get_call(session, call_id)
+        if call is None:
+            abort(404, description="Call not found.")
+        return render_template("call.html", call=call)

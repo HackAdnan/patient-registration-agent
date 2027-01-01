@@ -1,0 +1,29 @@
+{% macro local_time(value) -%}
+  <time datetime="{{ value|timestamp }}">{{ value|timestamp }}</time>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+  <span class="badge badge-{{ status }}">{{ status|replace('_', ' ')|capitalize }}</span>
+{%- endmacro %}
+
+{% macro detail(label, value) -%}
+  <div><dt>{{ label }}</dt><dd>{% if value %}{{ value }}{% else %}<span class="muted">Not provided</span>{% endif %}</dd></div>
+{%- endmacro %}
+
+{% macro transcript(call) -%}
+  {% if call.transcript %}
+    <ol class="transcript">
+      {% for line in call.transcript.splitlines() if line.strip() %}
+        {% set speaker, separator, words = line.partition(': ') %}
+        {% if separator and speaker in ('AI', 'User') %}
+          <li class="{{ 'agent' if speaker == 'AI' else 'caller' }}"><span>{{ 'Ava' if speaker == 'AI' else 'Caller' }}</span>{{ words }}</li>
+        {% else %}
+          <li>{{ line }}</li>
+        {% endif %}
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">No transcript yet. It arrives shortly after the call ends.</p>
+  {% endif %}
+  {% if call.recording_url %}<audio controls preload="none" src="{{ call.recording_url }}" aria-label="Call recording"></audio>{% endif %}
+{%- endmacro %}

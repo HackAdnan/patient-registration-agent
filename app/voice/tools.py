@@ -1,0 +1,212 @@
+"""The tools the LLM can call during a conversation.
+
+Each handler takes (session, call, arguments) and returns a dict for the LLM.
+The `next` text tells the model what to do with the result. Small, free models
+follow an instruction attached to the latest result far more reliably than a
+branch buried in a long system prompt.
+
+Argument schemas live in voice_agent/assistant.py and must match these names.
+"""
+
+import logging
+
+from sqlalchemy.orm import Session
+
+from ..models import Call
+from ..services import calls
+from ..validation import FIELDS, ValidationError, clean_date_of_birth, sanitize
+from .speech import build_read_back
+
+logger = logging.getLogger(__name__)
+
+# Models sometimes fill fields the caller never mentioned with one of these.
+_PLACEHOLDERS = {"", "null", "n/a", "unknown", "undefined", "not provided"}
+# Also placeholders, except in name fields: Na and None are real surnames.
+_PLACEHOLDERS_UNLESS_NAME = {"na", "none"}
+
+SAVED_TOO_SOON = {
+    "ok": False,
+    "next": (
+        "Not saved. Read the details back first, and call save_patient only after the caller "
+        "has answered that they are correct."
+    ),
+}
+
+SAVE_FAILED = {
+    "ok": False,
+    "next": (
+        "Nothing was saved because of a technical problem on our side. Tell the caller that "
+        "plainly and apologize. Offer to try once more. If it fails again, tell them their "
+        "details could not be saved, ask them to call back a little later, and end the call."
+    ),
+}
+
+
+def record_details(session: Session, call: Call, arguments: dict) -> dict:
+    details = {name: _as_text(value) for name, value in arguments.items()
+               if name in FIELDS and not _is_placeholder(name, value)}
+    recorded, errors = calls.record_details(call, details)
+    calls.clear_optional_details(call, arguments.get("clear_fields") or [])
+    missing = calls.missing_fields(call)
+    result: dict = {"ok": not errors, "recorded": recorded, "still_needed": missing}
+
+    if errors:
+        result["invalid"] = errors
+        result["next"] = (
+            "Explain the problem briefly and ask again for only: " + ", ".join(errors) + "."
+        )
+        return result
+
+    return result | (_make_offer(session, call) or {"next": _next_step(call, missing)})
+
+
+def begin_update(session: Session, call: Call, arguments: dict) -> dict:
+    given = sanitize(str(arguments.get("date_of_birth") or call.draft.get("date_of_birth") or ""))
+    try:
+        date_of_birth = clean_date_of_birth(given)
+    except ValueError as exc:
+        return {"ok": False, "invalid": {"date_of_birth": str(exc)},
+                "next": "Ask for their date of birth again."}
+
+    patient = calls.begin_edit(session, call, date_of_birth)
+    if patient is None:
+        return {
+            "ok": False,
+            "next": (
+                "That date of birth does not match the record. Do not reveal what is on file. "
+                "Check the date with the caller once; if it still does not match, offer to "
+                "register them as a new patient instead."
+            ),
+        }
+    return {
+        "ok": True,
+        "first_name": patient.first_name,
+        "next": (
+            "Identity confirmed. Ask what they would like to change, and record only that. "
+            "Do not ask for details that are already on file."
+        ),
+    }
+
+
+def resume_previous_call(session: Session, call: Call, arguments: dict) -> dict:
+    previous = calls.find_resumable_call(session, call)
+    if previous is None:
+        return {"ok": False, "next": "Nothing to resume. Carry on with a new registration."}
+    calls.resume(call, previous)
+    missing = calls.missing_fields(call)
+    result = {"ok": True, "still_needed": missing}
+    return result | (_make_offer(session, call) or {"next": _next_step(call, missing)})
+
+
+def review_details(session: Session, call: Call, arguments: dict) -> dict:
+    missing = calls.missing_fields(call)
+    if missing:
+        return {"ok": False, "still_needed": missing, "next": _next_step(call, missing)}
+    call.reviewed = True
+    return {
+        "ok": True,
+        "read_back": build_read_back(call.draft),
+        "next": (
+            "Read all of this back in natural sentences, leaving nothing out, then ask if "
+            "everything is correct. Do not call save_patient until they say yes."
+        ),
+    }
+
+
+def save_patient(session: Session, call: Call, arguments: dict) -> dict:
+    if arguments.get("caller_confirmed") not in (True, "true", "True"):
+        return {"ok": False, "next": "Ask the caller to confirm the details first."}
+    was_edit = call.editing_patient_id is not None
+    try:
+        patient = calls.save_patient(session, call)
+    except calls.NotReadyToSave:
+        return {"ok": False, "next": "Call review_details and read everything back first."}
+    except ValidationError as exc:
+        return {"ok": False, "invalid": exc.fields,
+                "next": "Not saved. Ask again for only: " + ", ".join(exc.fields) + "."}
+    return {
+        "ok": True,
+        "next": (
+            f"{'Updated' if was_edit else 'Registered'} successfully. Tell them they're all "
+            f"set, {patient.first_name}, then call endCall. If they want to register someone "
+            "else first, call start_over and begin with that person's name; this record is safe."
+        ),
+    }
+
+
+def start_over(session: Session, call: Call, arguments: dict) -> dict:
+    calls.start_over(call)
+    return {"ok": True, "next": "Ready for a fresh start. Begin again by asking for the name."}
+
+
+HANDLERS = {
+    "record_details": record_details,
+    "begin_update": begin_update,
+    "resume_previous_call": resume_previous_call,
+    "review_details": review_details,
+    "save_patient": save_patient,
+    "start_over": start_over,
+}
+
+
+def _make_offer(session: Session, call: Call) -> dict | None:
+    """Something to raise with the caller before carrying on. Each offer is made once."""
+    if call.editing_patient_id:
+        return None
+
+    has_name = call.draft.get("first_name") and call.draft.get("last_name")
+    if has_name and not call.resume_offered and calls.find_resumable_call(session, call):
+        call.resume_offered = True
+        return {
+            "unfinished_earlier_call": True,
+            "next": (
+                "This caller was cut off on an earlier call. Ask if they would like to pick up "
+                "where they left off. If yes, call resume_previous_call. If no, carry on."
+            ),
+        }
+
+    phone_number = call.draft.get("phone_number")
+    if phone_number and phone_number != call.phone_checked:
+        call.phone_checked = phone_number
+        existing = calls.find_existing_patient(session, call)
+        if existing:
+            name = f"{existing.first_name} {existing.last_name}"
+            return {
+                "existing_patient": name,
+                "next": (
+                    f'Say: "It looks like we already have a record for {name}. Would you like '
+                    'to update your information instead?" If yes, get their date of birth if '
+                    "you don't have it, and call begin_update. If no, or if that is someone "
+                    "else, carry on with a new registration."
+                ),
+            }
+    return None
+
+
+def _next_step(call: Call, missing: list[str]) -> str:
+    if missing:
+        return "Carry on naturally. Still needed: " + ", ".join(missing) + "."
+    if call.reviewed:
+        return (
+            "Confirm just this change with the caller, then call save_patient once they agree "
+            "that everything is right."
+        )
+    if call.editing_patient_id:
+        return "Ask if anything else needs to change. If not, call review_details."
+    return (
+        "All required details are in. If you have not offered the optional details yet, offer "
+        "them now. Otherwise call review_details."
+    )
+
+
+def _is_placeholder(field: str, value) -> bool:
+    if value is None:
+        return True
+    word = str(value).strip().lower()
+    is_name = field.endswith("_name")
+    return word in _PLACEHOLDERS or (word in _PLACEHOLDERS_UNLESS_NAME and not is_name)
+
+
+def _as_text(value):
+    """Models sometimes send a ZIP code or phone number as a JSON number."""
+    return str(value) if type(value) is int else value

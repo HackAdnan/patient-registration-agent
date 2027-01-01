@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import local_time %}
+{% set section = "patients" %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Patients</h1>
+    <form role="search" method="get">
+      <input type="search" name="q" value="{{ term }}" placeholder="Name, phone or email" aria-label="Search patients">
+      <button>Search</button>
+    </form>
+  </div>
+
+  {% if patients %}
+    <p class="muted">{{ patients|length }} {{ 'patient' if patients|length == 1 else 'patients' }}{% if term %} matching “{{ term }}” · <a href="{{ url_for('dashboard.patient_list') }}">Clear search</a>{% endif %}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Date of birth</th><th>Phone</th><th>City</th><th>Insurance</th><th>Registered</th></tr></thead>
+        <tbody>
+          {% for patient in patients %}
+            <tr>
+              <td><a class="row-link" href="{{ url_for('dashboard.patient_detail', patient_id=patient.patient_id) }}">{{ patient.first_name }} {{ patient.last_name }}</a></td>
+              <td class="num">{{ patient.date_of_birth|date }}</td>
+              <td class="num">{{ patient.phone_number|phone }}</td>
+              <td>{{ patient.city }}, {{ patient.state }}</td>
+              <td>{{ patient.insurance_provider or '–' }}</td>
+              <td class="num">{{ local_time(patient.created_at) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif term %}
+    <div class="empty"><p>No patients match “{{ term }}”.</p><a href="{{ url_for('dashboard.patient_list') }}">Show all patients</a></div>
+  {% else %}
+    <div class="empty"><p>No patients yet. They appear here as soon as a caller finishes registering.</p></div>
+  {% endif %}
+{% endblock %}

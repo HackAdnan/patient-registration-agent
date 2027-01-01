@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import detail, local_time, status_badge, transcript %}
+{% set section = "calls" %}
+{% block title %}Call{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('dashboard.call_list') }}">← All calls</a>
+  <h1>{{ [call.draft.get('first_name'), call.draft.get('last_name')]|select|join(' ') or 'Name not given' }}</h1>
+  <p class="muted">{{ status_badge(call.status) }} {{ local_time(call.created_at) }} · {{ call.caller_number or 'Web call' }}{% if call.ended_reason %} · {{ call.ended_reason|replace('-', ' ') }}{% endif %}</p>
+  {% for patient in call.patients if not patient.deleted_at %}
+    <p><a href="{{ url_for('dashboard.patient_detail', patient_id=patient.patient_id) }}">View record for {{ patient.first_name }} {{ patient.last_name }}</a></p>
+  {% endfor %}
+
+  <h2>Details collected</h2>
+  {% if call.draft %}
+    <dl class="draft">{% for name, value in call.draft.items() if value %}{{ detail(name|replace('_', ' ')|capitalize, value) }}{% endfor %}</dl>
+  {% else %}
+    <p class="muted">The caller did not give any details.</p>
+  {% endif %}
+
+  <h2>Transcript</h2>
+  {{ transcript(call) }}
+{% endblock %}

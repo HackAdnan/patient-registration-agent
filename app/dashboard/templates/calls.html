@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import local_time, status_badge %}
+{% set section = "calls" %}
+{% block title %}Calls{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>Calls</h1></div>
+  {% if calls %}
+    <p class="muted">The {{ calls|length }} most recent. Incomplete calls can be resumed by the caller for 24 hours.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Started</th><th>Caller</th><th>Number</th><th>Outcome</th></tr></thead>
+        <tbody>
+          {% for call in calls %}
+            <tr>
+              <td class="num"><a class="row-link" href="{{ url_for('dashboard.call_detail', call_id=call.call_id) }}">{{ local_time(call.created_at) }}</a></td>
+              <td>{{ [call.draft.get('first_name'), call.draft.get('last_name')]|select|join(' ') or 'Name not given' }}</td>
+              <td class="num">{{ call.caller_number or 'Web call' }}</td>
+              <td>{{ status_badge(call.status) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><p>No calls yet. Each one appears here as soon as it connects.</p></div>
+  {% endif %}
+{% endblock %}
