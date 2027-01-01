@@ -5,8 +5,8 @@ Call a U.S. phone number, talk to Ava, and get registered as a patient. She coll
 | | |
 |---|---|
 | **Phone number** | **+1 (720) 743-3166** |
-| **API base URL** | https://patient-registration-agent-kohl.vercel.app |
-| **Dashboard** | https://patient-registration-agent-kohl.vercel.app/dashboard |
+| **API base URL** | https://patient-registration-agent-adnan.vercel.app |
+| **Dashboard** | https://patient-registration-agent-adnan.vercel.app/dashboard |
 | **Credentials** | None needed for the API or the dashboard |
 
 This is a technical assessment, not a healthcare product. Please use made-up patient details.
@@ -14,7 +14,7 @@ This is a technical assessment, not a healthcare product. Please use made-up pat
 ## Try it
 
 1. Call the number and register. Interrupt, correct a spelling, give a future birth date, or ask to start over.
-2. Open the dashboard, or run `curl "https://patient-registration-agent-kohl.vercel.app/patients?last_name=Davis"`.
+2. Open the dashboard, or run `curl "https://patient-registration-agent-adnan.vercel.app/patients?last_name=Davis"`.
 3. Call again and give the same phone number. Ava recognizes the record and offers to update it.
 4. Hang up halfway through a registration, then call back from the same phone and give the same name. Ava offers to pick up where you left off.
 
@@ -114,7 +114,7 @@ Every response has the shape `{ "data": ..., "error": null }`. On failure `data`
 Status codes: **400** malformed JSON, ID or filter · **404** not found or deleted · **422** a field failed validation · **500** unexpected error, with details logged and never returned.
 
 ```bash
-curl -X POST "https://patient-registration-agent-kohl.vercel.app/patients" -H "Content-Type: application/json" -d '{
+curl -X POST "https://patient-registration-agent-adnan.vercel.app/patients" -H "Content-Type: application/json" -d '{
   "first_name": "Maria", "last_name": "Davis", "date_of_birth": "03/05/1985",
   "sex": "Female", "phone_number": "(415) 555-0123", "address_line_1": "12 Oak Street",
   "city": "Austin", "state": "TX", "zip_code": "78701"
