@@ -8,6 +8,7 @@ import os
 from itertools import count
 
 import pytest
+from cryptography.fernet import Fernet
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -17,7 +18,7 @@ from app.config import normalize_database_url
 from app.database import Base, create_tables
 
 SECRET = "test-secret"
-ENCRYPTION_KEY = "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="
+ENCRYPTION_KEY = Fernet.generate_key().decode()
 CALLER = "+14155550123"
 
 VALID_PATIENT = {
