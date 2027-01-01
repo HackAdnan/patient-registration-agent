@@ -20,18 +20,7 @@ This is a technical assessment, not a healthcare product. Please use made-up pat
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Caller((Caller)) <--> Vapi["Vapi<br/>phone number, speech-to-text,<br/>text-to-speech, turn-taking"]
-    Vapi <--> LLM["Gemini Flash-Lite<br/>conversation"]
-    Vapi -- "tool calls and<br/>call reports" --> Webhook["/vapi/webhook"]
-    subgraph Flask service
-        Webhook --> Services["Service layer<br/>and validation"]
-        API["/patients REST API"] --> Services
-        Dashboard["/dashboard"] --> Services
-    end
-    Services <--> DB[(Postgres)]
-```
+![System architecture: a caller reaches Vapi, which uses Gemini for the conversation and calls a Flask service that validates and stores everything in Postgres](docs/architecture.png)
 
 **The LLM holds the conversation and the server holds the facts.** As soon as the caller gives a detail, the model passes it to `record_details`, which validates it with the same code the REST API uses and stores it against the call. This has four useful effects:
 
@@ -51,9 +40,49 @@ flowchart LR
 | `app/services/patients.py` | Patient create, read, update, soft delete and search |
 | `app/validation.py` | Field rules, shared by the API and the voice agent |
 | `app/models.py` | Tables and database constraints |
+| `app/encryption.py` | Column types that encrypt sensitive values |
 | `app/api/` | REST endpoints, response envelope and error handlers |
-| `app/dashboard/` | Read-only web UI |
-| `scripts/` | Database setup, and pushing the assistant to Vapi |
+| `app/dashboard/` | Read-only web UI. Pages refresh themselves during calls |
+| `scripts/` | Database setup, pushing the assistant to Vapi, and testing by text |
+
+### One registration, step by step
+
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant V as Vapi and Gemini
+    participant F as Flask webhook
+    participant D as Postgres
+    V->>F: call started
+    F->>D: create the call row
+    V->>C: Hi, this is Ava. Your first and last name?
+    C->>V: Emily Davis. Born April 10th, 2050.
+    V->>F: record_details(name, date_of_birth)
+    F->>D: store the name in the draft
+    F-->>V: date is in the future, ask for it again
+    V->>C: I heard 2050, which hasn't happened yet...
+    Note over C,D: Repeats until nothing is missing. The phone number is checked for an existing patient.
+    V->>F: review_details
+    F-->>V: read-back built from the stored draft
+    V->>C: Reads everything back. Is that correct?
+    C->>V: Yes
+    V->>F: save_patient(caller_confirmed)
+    F->>D: insert or update the patient
+    F-->>V: saved, or a clear failure to explain
+    V->>C: You're all set, Emily.
+    V->>F: end-of-call report with the transcript
+    F->>D: store the transcript, encrypted
+```
+
+### Key decisions
+
+| Decision | Why | What it costs |
+|---|---|---|
+| One agent with six tools, not several agents | Registration is a single task. Handing over between agents adds delay and ways to lose context | One longer prompt to maintain |
+| The draft is stored on the server, not in the LLM's memory | Accurate read-backs, resumable calls, and rules the model can't skip | An extra round trip, about a second, whenever details are recorded |
+| Every tool result says what to do next | A small, free model follows an instruction in the latest result more reliably than a branch in a long prompt | Some conversation logic lives in `tools.py` as well as the prompt |
+| The voice agent calls the service layer directly, not its own REST API over HTTP | Same rules and code path, without a second network hop during a call | The two entry points are tested separately |
+| Tool failures return HTTP 200 with an error the agent can explain | Vapi ignores other status codes, which would leave the caller in silence | Failures have to be found in the logs, not by status code |
 
 ### Tech stack
 
@@ -64,6 +93,10 @@ flowchart LR
 | Backend | Flask, SQLAlchemy | Small and explicit. The app factory makes it easy to test |
 | Database | Neon Postgres | Real types and constraints, and a free plan that doesn't expire. Free hosts don't keep files between restarts, which rules out SQLite in production |
 | Hosting | Vercel | Free, and deploys from GitHub. Render was the first choice, but it asked for a payment card, and its free plan takes about a minute to wake after 15 idle minutes, which is too long for a caller |
+
+### Dashboard
+
+Server-rendered pages with a small amount of plain JavaScript and no build step. Open a call while it's in progress to watch the details appear as the caller gives them. The globe marks the states patients live in. Two third-party files are bundled in `app/dashboard/static/vendor`: the [cobe](https://github.com/shuding/cobe) globe (MIT) and the [Outfit](https://fonts.google.com/specimen/Outfit) typeface (OFL). Animation is switched off for visitors who ask their device for reduced motion.
 
 ## REST API
 
@@ -93,6 +126,21 @@ curl -X POST "https://patient-registration-agent-kohl.vercel.app/patients" -H "C
 ```
 
 Values are normalized before they are stored: phone numbers to 10 digits, states to two letters, emails to lowercase. Dates are accepted as `MM/DD/YYYY` or `YYYY-MM-DD`, and always returned as `MM/DD/YYYY`.
+
+## Privacy and security
+
+| Measure | Detail |
+|---|---|
+| Encryption in the app | Call transcripts, in-progress call details, street addresses and insurance member IDs are encrypted before they reach the database, using AES with an HMAC-SHA256 integrity check ([Fernet](https://cryptography.io/en/latest/fernet/)). The key lives only in the host's environment |
+| Encryption in transit | HTTPS for the API, the dashboard and the webhook, and TLS to the database |
+| Webhook | Requires a shared secret, compared in constant time, and rejects everything if none is configured |
+| Identity check | A caller must give the matching date of birth before an existing record can be changed. Until then, only their name is mentioned |
+| Input and output | Server-side validation, parameterized queries, and escaped output |
+| Recordings | Not linked or shown, because the dashboard is public |
+
+Encryption is used rather than a hash such as SHA-256 on its own because staff need to read the data back, and a hash can't be reversed. Names, dates of birth, phone numbers and emails stay unencrypted because the API and the dashboard search on them.
+
+**This is not HIPAA compliant**, and the brief doesn't ask for it. That would also need sign-in and access control, an audit trail, business associate agreements with every vendor, and logs without patient details. The brief asks for the collected data to be logged, so it is.
 
 ## When things go wrong
 
@@ -135,6 +183,8 @@ The tests cover validation, the API, and the voice flow by sending the webhook t
 |---|---|---|
 | `DATABASE_URL` | Server | Postgres connection string |
 | `VAPI_WEBHOOK_SECRET` | Server and setup script | Shared secret sent with every webhook. If it's missing, all webhooks are rejected |
+| `PHONE_NUMBER` | Server | Optional. The number shown on the dashboard, as ten digits |
+| `DATA_ENCRYPTION_KEY` | Server | Encrypts sensitive fields. Without it they are stored as plain text, with a warning in the log. Losing it makes them unreadable |
 | `LOG_LEVEL` | Server | Optional, defaults to `INFO` |
 | `VAPI_API_KEY` | Setup script | Vapi private key |
 | `PUBLIC_BASE_URL` | Setup script | Deployed URL that Vapi should call |
@@ -146,7 +196,7 @@ The tests cover validation, the API, and the voice flow by sending the webhook t
 ## Deploy it
 
 1. **Neon:** create a project in AWS US West 2 (Oregon) and copy the connection string, with connection pooling on.
-2. **Vercel:** import this repository and add `DATABASE_URL` and `VAPI_WEBHOOK_SECRET` as environment variables before the first deploy. `vercel.json` sets the region to match the database, and creates the tables and two demo patients during the build.
+2. **Vercel:** import this repository and add `DATABASE_URL`, `VAPI_WEBHOOK_SECRET` and `DATA_ENCRYPTION_KEY` as environment variables before the first deploy. `vercel.json` sets the region to match the database, and creates the tables and two demo patients during the build.
 3. **Google AI Studio:** create an API key. In the Vapi dashboard, add it under Integrations > Google Gemini.
 4. **Vapi:** put `VAPI_API_KEY`, `PUBLIC_BASE_URL` and the same `VAPI_WEBHOOK_SECRET` in your local `.env`, then run `python -m scripts.setup_vapi`. It creates the assistant, attaches a free number and prints it. Run it again after any change to the prompt or tools.
 
@@ -156,7 +206,7 @@ Everything goes to stdout. `patient_saved` has the final payload, `call_ended` h
 
 ## Trade-offs and limitations
 
-- **The API and dashboard are public**, so reviewers can use them without credentials. Real patient data would need authentication, access logging and redacted logs.
+- **The API and dashboard are public**, so reviewers can use them without credentials. Real patient data would need much more: see [Privacy and security](#privacy-and-security).
 - **Caller identity is light.** An existing patient's name is spoken to anyone who gives their phone number, as the brief asks. Changing the record also requires the matching date of birth, but attempts aren't limited.
 - **Names can't contain spaces**, following the data model. Ava stores "De La Cruz" as "De-La-Cruz" and tells the caller.
 - **Phone checks are deliberately loose:** ten digits with an area code that doesn't start with 0 or 1. Stricter numbering rules would reject the fictional 555 numbers people use in tests.

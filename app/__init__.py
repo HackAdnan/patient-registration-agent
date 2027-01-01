@@ -22,6 +22,10 @@ def create_app(overrides: dict | None = None) -> Flask:
     )
     # basicConfig does nothing if the host has already set up logging, as Vercel may.
     logging.getLogger().setLevel(app.config["LOG_LEVEL"])
+    if not app.config["DATA_ENCRYPTION_KEY"]:
+        logging.getLogger(__name__).warning(
+            "DATA_ENCRYPTION_KEY is not set: sensitive fields are stored unencrypted"
+        )
     init_database(app)
 
     from .api.patients import bp as patients_bp

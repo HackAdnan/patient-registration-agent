@@ -9,7 +9,6 @@ import uuid
 from datetime import date, datetime, timezone
 
 from sqlalchemy import (
-    JSON,
     Boolean,
     CheckConstraint,
     Column,
@@ -19,13 +18,13 @@ from sqlalchemy import (
     Index,
     String,
     Table,
-    Text,
     Uuid,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
+from .encryption import EncryptedJSON, EncryptedText
 
 SEX_VALUES = ("Male", "Female", "Other", "Decline to Answer")
 
@@ -50,14 +49,14 @@ class Patient(Base):
     phone_number: Mapped[str] = mapped_column(String(10))  # digits only
     email: Mapped[str | None] = mapped_column(String(254))
 
-    address_line_1: Mapped[str] = mapped_column(String(200))
-    address_line_2: Mapped[str | None] = mapped_column(String(100))
+    address_line_1: Mapped[str] = mapped_column(EncryptedText)
+    address_line_2: Mapped[str | None] = mapped_column(EncryptedText)
     city: Mapped[str] = mapped_column(String(100))
     state: Mapped[str] = mapped_column(String(2))
     zip_code: Mapped[str] = mapped_column(String(10))
 
     insurance_provider: Mapped[str | None] = mapped_column(String(100))
-    insurance_member_id: Mapped[str | None] = mapped_column(String(50))
+    insurance_member_id: Mapped[str | None] = mapped_column(EncryptedText)
     preferred_language: Mapped[str] = mapped_column(
         String(50), default="English", server_default="English"
     )
@@ -124,7 +123,7 @@ class Call(Base):
     caller_number: Mapped[str | None] = mapped_column(String(40))
     status: Mapped[str] = mapped_column(String(20), default=IN_PROGRESS)
 
-    draft: Mapped[dict] = mapped_column(JSON, default=dict)
+    draft: Mapped[dict] = mapped_column(EncryptedJSON, default=dict)
     # True once the agent has fetched the read-back; saving is refused before that.
     reviewed: Mapped[bool] = mapped_column(Boolean, default=False)
     # Set while the draft edits an existing patient. `original` is that record as it
@@ -132,7 +131,7 @@ class Call(Base):
     editing_patient_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("patients.patient_id")
     )
-    original: Mapped[dict] = mapped_column(JSON, default=dict)
+    original: Mapped[dict] = mapped_column(EncryptedJSON, default=dict)
 
     # What the caller has already been asked, so that each offer is made once.
     resume_offered: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -142,8 +141,7 @@ class Call(Base):
     patients: Mapped[list[Patient]] = relationship(secondary=call_patients)
 
     ended_reason: Mapped[str | None] = mapped_column(String(200))
-    transcript: Mapped[str | None] = mapped_column(Text)
-    recording_url: Mapped[str | None] = mapped_column(Text)
+    transcript: Mapped[str | None] = mapped_column(EncryptedText)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(

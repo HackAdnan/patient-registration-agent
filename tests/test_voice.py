@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 
 from .conftest import VALID_PATIENT
 
@@ -25,7 +26,7 @@ def test_full_registration(client, phone):
     assert call.tool("record_details", **rest)["still_needed"] == []
 
     read_back = call.tool("review_details")["read_back"]
-    assert "Maria Davis, last name spelled D-A-V-I-S" in read_back
+    assert "Maria Davis, last name spelled D as in David, A, V as in Victor, I, S." in read_back
     assert "March 5, 1985" in read_back
     assert "4 1 5, 5 5 5, 0 1 2 3" in read_back
     assert "Austin, Texas, 7 8 7 0 1" in read_back
@@ -216,6 +217,22 @@ def test_dashboard_shows_patients_calls_and_transcripts(client, phone):
     detail = client.get(f"/dashboard/patients/{patient['patient_id']}").get_data(as_text=True)
     assert "Hi Ava" in detail
     assert "Completed" in client.get(f"/dashboard/calls/{call.id}").get_data(as_text=True)
+
+
+def test_dashboard_numbers_and_globe_reflect_the_data(client, phone):
+    call = phone()
+    call.register()
+    call.tool("start_over")
+    call.register(first_name="Leo", date_of_birth="06/01/2015", state="NY")
+    phone().post({"type": "status-update", "status": "in-progress"})
+    client.post("/patients", json={**VALID_PATIENT, "first_name": "Ana"})
+
+    page = client.get("/dashboard").get_data(as_text=True)
+    numbers = [int(n) for n in re.findall(r"<dd data-count>(\d+)</dd>", page)]
+    assert numbers == [3, 2, 2, 2]  # patients, by phone, calls, states
+    markers = json.loads(re.search(r"data-markers='(.*?)'", page).group(1))
+    assert sorted(marker["patients"] for marker in markers) == [1, 2]
+    assert "data-markers" not in client.get("/dashboard?q=leo").get_data(as_text=True)
 
 
 # --- Regressions found in review ---

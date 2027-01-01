@@ -1,53 +1,65 @@
 {% extends "base.html" %}
-{% from "_macros.html" import detail, local_time, transcript %}
+{% from "_macros.html" import avatar, detail, local_time, transcript %}
 {% set section = "patients" %}
-{% block title %}{{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+{% set name = patient.first_name ~ ' ' ~ patient.last_name %}
+{% block title %}{{ name }}{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('dashboard.patient_list') }}">← All patients</a>
-  <h1>{{ patient.first_name }} {{ patient.last_name }}</h1>
-  <p class="muted">Registered {{ local_time(patient.created_at) }} · Updated {{ local_time(patient.updated_at) }}</p>
-
-  <div class="columns">
-    <section>
-      <h2>Personal</h2>
-      <dl>
-        {{ detail('Date of birth', patient.date_of_birth|date) }}
-        {{ detail('Sex', patient.sex) }}
-        {{ detail('Preferred language', patient.preferred_language) }}
-      </dl>
-    </section>
-    <section>
-      <h2>Contact</h2>
-      <dl>
-        {{ detail('Phone', patient.phone_number|phone) }}
-        {{ detail('Email', patient.email) }}
-        <div><dt>Address</dt><dd>{{ patient.address_line_1 }}{% if patient.address_line_2 %}, {{ patient.address_line_2 }}{% endif %}<br>{{ patient.city }}, {{ patient.state }} {{ patient.zip_code }}</dd></div>
-      </dl>
-    </section>
-    <section>
-      <h2>Insurance</h2>
-      <dl>
-        {{ detail('Provider', patient.insurance_provider) }}
-        {{ detail('Member ID', patient.insurance_member_id) }}
-      </dl>
-    </section>
-    <section>
-      <h2>Emergency contact</h2>
-      <dl>
-        {{ detail('Name', patient.emergency_contact_name) }}
-        {{ detail('Phone', patient.emergency_contact_phone|phone) }}
-      </dl>
-    </section>
+  <div class="band">
+    <div class="wrap">
+      <a class="back" href="{{ url_for('dashboard.patient_list') }}">← All patients</a>
+      <div class="identity">
+        {{ avatar(name) }}
+        <div>
+          <h1>{{ name }}</h1>
+          <p class="muted">Registered {{ local_time(patient.created_at) }} · Updated {{ local_time(patient.updated_at) }}</p>
+        </div>
+      </div>
+    </div>
   </div>
-  <p class="muted record-id">Patient ID <code>{{ patient.patient_id }}</code></p>
 
-  <h2>Calls</h2>
-  {% for call in calls %}
-    <details {% if loop.first %}open{% endif %}>
-      <summary>{{ local_time(call.created_at) }}</summary>
-      {{ transcript(call) }}
-    </details>
-  {% else %}
-    <p class="muted">This patient was not registered by phone.</p>
-  {% endfor %}
+  <div class="wrap section" data-live="patient">
+    <div class="panel columns">
+      <section>
+        <h2>Personal</h2>
+        <dl>
+          {{ detail('Date of birth', patient.date_of_birth|date) }}
+          {{ detail('Sex', patient.sex) }}
+          {{ detail('Preferred language', patient.preferred_language) }}
+        </dl>
+      </section>
+      <section>
+        <h2>Contact</h2>
+        <dl>
+          {{ detail('Phone', patient.phone_number|phone) }}
+          {{ detail('Email', patient.email) }}
+          <div><dt>Address</dt><dd>{{ patient.address_line_1 }}{% if patient.address_line_2 %}, {{ patient.address_line_2 }}{% endif %}<br>{{ patient.city }}, {{ patient.state }} {{ patient.zip_code }}</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h2>Insurance</h2>
+        <dl>
+          {{ detail('Provider', patient.insurance_provider) }}
+          {{ detail('Member ID', patient.insurance_member_id) }}
+        </dl>
+      </section>
+      <section>
+        <h2>Emergency contact</h2>
+        <dl>
+          {{ detail('Name', patient.emergency_contact_name) }}
+          {{ detail('Phone', patient.emergency_contact_phone|phone) }}
+        </dl>
+      </section>
+    </div>
+    <p class="muted record-id">Patient ID <code>{{ patient.patient_id }}</code></p>
+
+    <h2>Calls</h2>
+    {% for call in calls %}
+      <details class="panel" {% if loop.first %}open{% endif %}>
+        <summary>{{ local_time(call.created_at) }}</summary>
+        {{ transcript(call) }}
+      </details>
+    {% else %}
+      <p class="muted">This patient was not registered by phone.</p>
+    {% endfor %}
+  </div>
 {% endblock %}

@@ -1,27 +1,34 @@
 {% extends "base.html" %}
-{% from "_macros.html" import local_time, status_badge %}
+{% from "_macros.html" import avatar, caller_name, local_time, status_badge %}
 {% set section = "calls" %}
 {% block title %}Calls{% endblock %}
 {% block content %}
-  <div class="page-head"><h1>Calls</h1></div>
-  {% if calls %}
-    <p class="muted">The {{ calls|length }} most recent. Incomplete calls can be resumed by the caller for 24 hours.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Started</th><th>Caller</th><th>Number</th><th>Outcome</th></tr></thead>
-        <tbody>
-          {% for call in calls %}
-            <tr>
-              <td class="num"><a class="row-link" href="{{ url_for('dashboard.call_detail', call_id=call.call_id) }}">{{ local_time(call.created_at) }}</a></td>
-              <td>{{ [call.draft.get('first_name'), call.draft.get('last_name')]|select|join(' ') or 'Name not given' }}</td>
-              <td class="num">{{ call.caller_number or 'Web call' }}</td>
-              <td>{{ status_badge(call.status) }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  <div class="band">
+    <div class="wrap">
+      <h1>Calls</h1>
+      <p class="muted">Updates by itself while a call is in progress. Callers who get cut off have 24 hours to call back and resume.</p>
     </div>
-  {% else %}
-    <div class="empty"><p>No calls yet. Each one appears here as soon as it connects.</p></div>
-  {% endif %}
+  </div>
+  <div class="wrap section" data-live="calls">
+    {% if calls %}
+      <div class="panel table-wrap">
+        <table>
+          <thead><tr><th>Caller</th><th>Number</th><th>Started</th><th>Outcome</th></tr></thead>
+          <tbody>
+            {% for call in calls %}
+              {% set name = caller_name(call) %}
+              <tr data-key="{{ call.call_id }}">
+                <td><a class="row-link" href="{{ url_for('dashboard.call_detail', call_id=call.call_id) }}">{% if call.draft.get('first_name') %}{{ avatar(name|string) }}{% else %}<span class="avatar avatar-unknown" aria-hidden="true">?</span>{% endif %}{{ name }}</a></td>
+                <td class="num">{{ call.caller_number or 'Web call' }}</td>
+                <td class="num">{{ local_time(call.created_at) }}</td>
+                <td>{{ status_badge(call.status) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="panel empty"><p>No calls yet. Each one appears here as soon as it connects.</p></div>
+    {% endif %}
+  </div>
 {% endblock %}

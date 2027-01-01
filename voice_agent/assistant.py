@@ -18,6 +18,12 @@ FIRST_MESSAGE = (
     "patient, and it only takes a few minutes. Could I start with your first and last name?"
 )
 
+GOODBYES = {
+    "en": "Thanks for calling, and take care. Goodbye!",
+    "es": "Gracias por llamar, y cuídese mucho. ¡Adiós!",
+}
+PAUSE_BEFORE_HANGUP = ' <break time="1.5s"/>'
+
 FIELD_DESCRIPTIONS = {
     "first_name": "Patient's first name. Letters, hyphens and apostrophes only.",
     "last_name": "Patient's last name. Letters, hyphens and apostrophes only.",
@@ -208,9 +214,11 @@ def _build_tools(server: dict) -> list[dict]:
             "messages": [
                 {
                     "type": "request-start",
+                    # Hang up only once the goodbye has been spoken, not while it plays.
+                    "blocking": True,
                     "contents": [
-                        {"type": "text", "text": "Thanks for calling. Take care!", "language": "en"},
-                        {"type": "text", "text": "Gracias por llamar. ¡Cuídese!", "language": "es"},
+                        {"type": "text", "text": text + PAUSE_BEFORE_HANGUP, "language": language}
+                        for language, text in GOODBYES.items()
                     ],
                 }
             ],

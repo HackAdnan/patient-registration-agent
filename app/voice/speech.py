@@ -4,6 +4,11 @@ from datetime import datetime
 
 from ..validation import DATE_FORMAT, US_STATES
 
+# Letters that are easily mistaken for each other over the phone.
+SOUND_ALIKES = {
+    "B": "Boy", "D": "David", "P": "Peter", "T": "Tom", "V": "Victor", "M": "Mary", "N": "Nancy",
+}  # fmt: skip
+
 
 def build_read_back(draft: dict) -> str:
     """Everything on file, in the order a person would confirm it."""
@@ -57,5 +62,11 @@ def spaced(value: str) -> str:
 
 
 def spelled(name: str) -> str:
+    """'Sajid' -> 'S, A, J, I, D as in David', so the caller can hear a wrong letter."""
     symbols = {"-": "hyphen", "'": "apostrophe"}
-    return "-".join(symbols.get(ch, ch.upper()) for ch in name)
+
+    def say(ch: str) -> str:
+        letter = symbols.get(ch, ch.upper())
+        return f"{letter} as in {SOUND_ALIKES[letter]}" if letter in SOUND_ALIKES else letter
+
+    return ", ".join(say(ch) for ch in name)

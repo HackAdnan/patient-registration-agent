@@ -1,22 +1,32 @@
 {% extends "base.html" %}
-{% from "_macros.html" import detail, local_time, status_badge, transcript %}
+{% from "_macros.html" import caller_name, detail, local_time, status_badge, transcript %}
 {% set section = "calls" %}
 {% block title %}Call{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('dashboard.call_list') }}">← All calls</a>
-  <h1>{{ [call.draft.get('first_name'), call.draft.get('last_name')]|select|join(' ') or 'Name not given' }}</h1>
-  <p class="muted">{{ status_badge(call.status) }} {{ local_time(call.created_at) }} · {{ call.caller_number or 'Web call' }}{% if call.ended_reason %} · {{ call.ended_reason|replace('-', ' ') }}{% endif %}</p>
-  {% for patient in call.patients if not patient.deleted_at %}
-    <p><a href="{{ url_for('dashboard.patient_detail', patient_id=patient.patient_id) }}">View record for {{ patient.first_name }} {{ patient.last_name }}</a></p>
-  {% endfor %}
-
-  <h2>Details collected</h2>
-  {% if call.draft %}
-    <dl class="draft">{% for name, value in call.draft.items() if value %}{{ detail(name|replace('_', ' ')|capitalize, value) }}{% endfor %}</dl>
-  {% else %}
-    <p class="muted">The caller did not give any details.</p>
-  {% endif %}
-
-  <h2>Transcript</h2>
-  {{ transcript(call) }}
+  <div class="band">
+    <div class="wrap" data-live="heading">
+      <a class="back" href="{{ url_for('dashboard.call_list') }}">← All calls</a>
+      <h1>{{ caller_name(call) }}</h1>
+      <p class="muted">{{ status_badge(call.status) }} {{ local_time(call.created_at) }} · {{ call.caller_number or 'Web call' }}{% if call.ended_reason %} · {{ call.ended_reason|replace('-', ' ') }}{% endif %}</p>
+      {% for patient in call.patients if not patient.deleted_at %}
+        <p><a href="{{ url_for('dashboard.patient_detail', patient_id=patient.patient_id) }}">View record for {{ patient.first_name }} {{ patient.last_name }}</a></p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="wrap section call-columns" data-live="call">
+    <section>
+      <h2>Details collected</h2>
+      {% if call.draft %}
+        <dl class="panel draft">{% for name, value in call.draft.items() if value %}{{ detail(name|replace('_', ' ')|capitalize, value|phone if 'phone' in name else value) }}{% endfor %}</dl>
+      {% elif call.status == 'in_progress' %}
+        <p class="muted">Each detail appears here as the caller gives it.</p>
+      {% else %}
+        <p class="muted">The caller did not give any details.</p>
+      {% endif %}
+    </section>
+    <section>
+      <h2>Transcript</h2>
+      {{ transcript(call) }}
+    </section>
+  </div>
 {% endblock %}

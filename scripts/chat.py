@@ -125,8 +125,7 @@ def fill_placeholders(prompt: str, caller_number: str) -> str:
     """Stand in for the values Vapi fills in when a call starts."""
     today = f"{datetime.now():%A, %B %d, %Y}"
     prompt = re.sub(r'\{\{"now".*?\}\}', today, prompt)
-    return re.sub(r'\{\{customer\.number \| default: "(.*?)"\}\}',
-                  lambda match: caller_number or match.group(1), prompt)
+    return prompt.replace("{{customer.number}}", caller_number)
 
 
 def main() -> None:

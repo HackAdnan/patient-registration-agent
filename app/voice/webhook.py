@@ -110,8 +110,7 @@ def _handle_status_update(call_id: str, caller_number: str | None, message: dict
 
 
 def _handle_end_of_call(call_id: str, caller_number: str | None, message: dict) -> None:
-    artifact = message.get("artifact") or {}
-    transcript = artifact.get("transcript")
+    transcript = (message.get("artifact") or {}).get("transcript")
     # Log before touching the database, so the conversation survives a database outage.
     logger.info("call_ended call=%s reason=%s transcript=%s",
                 call_id, message.get("endedReason"), json.dumps(transcript))
@@ -122,7 +121,6 @@ def _handle_end_of_call(call_id: str, caller_number: str | None, message: dict) 
             caller_number=caller_number,
             ended_reason=message.get("endedReason"),
             transcript=transcript,
-            recording_url=_recording_url(artifact),
         )
         logger.info("call_outcome call=%s status=%s collected=%s",
                     call_id, call.status, json.dumps(call.draft))
@@ -141,9 +139,3 @@ def _caller_number(message: dict) -> str | None:
         if number:
             return number
     return None
-
-
-def _recording_url(artifact: dict) -> str | None:
-    mono = (artifact.get("recording") or {}).get("mono") or {}
-    url = mono.get("combinedUrl") or artifact.get("recordingUrl")
-    return url if isinstance(url, str) and url.startswith("https://") else None

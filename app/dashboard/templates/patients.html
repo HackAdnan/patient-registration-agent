@@ -1,38 +1,74 @@
 {% extends "base.html" %}
-{% from "_macros.html" import local_time %}
+{% from "_macros.html" import avatar, local_time %}
 {% set section = "patients" %}
 {% block title %}Patients{% endblock %}
+{% block head %}
+  {% if not term %}<script type="module" src="{{ url_for('dashboard.static', filename='globe.js') }}"></script>{% endif %}
+{% endblock %}
 {% block content %}
-  <div class="page-head">
-    <h1>Patients</h1>
-    <form role="search" method="get">
-      <input type="search" name="q" value="{{ term }}" placeholder="Name, phone or email" aria-label="Search patients">
-      <button>Search</button>
-    </form>
-  </div>
-
-  {% if patients %}
-    <p class="muted">{{ patients|length }} {{ 'patient' if patients|length == 1 else 'patients' }}{% if term %} matching “{{ term }}” · <a href="{{ url_for('dashboard.patient_list') }}">Clear search</a>{% endif %}</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Name</th><th>Date of birth</th><th>Phone</th><th>City</th><th>Insurance</th><th>Registered</th></tr></thead>
-        <tbody>
-          {% for patient in patients %}
-            <tr>
-              <td><a class="row-link" href="{{ url_for('dashboard.patient_detail', patient_id=patient.patient_id) }}">{{ patient.first_name }} {{ patient.last_name }}</a></td>
-              <td class="num">{{ patient.date_of_birth|date }}</td>
-              <td class="num">{{ patient.phone_number|phone }}</td>
-              <td>{{ patient.city }}, {{ patient.state }}</td>
-              <td>{{ patient.insurance_provider or '–' }}</td>
-              <td class="num">{{ local_time(patient.created_at) }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  {% if not term %}
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <h1>Ava answers the phone.<br><em>Patients get registered.</em></h1>
+          <p>Callers give their details in conversation. Ava checks them, reads them back, and adds the patient here.</p>
+          <div class="actions">
+            <a class="button" href="tel:+1{{ config.PHONE_NUMBER }}">Call {{ config.PHONE_NUMBER|phone }}</a>
+            <a class="button button-quiet" href="{{ url_for('dashboard.call_list') }}">See recent calls</a>
+          </div>
+        </div>
+        <figure class="globe">
+          <canvas data-markers='{{ markers|tojson }}' role="img" aria-label="Globe marking the {{ markers|length }} states where patients live"></canvas>
+          <figcaption>Where our patients live. Drag to turn.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="wrap">
+      <dl class="stats" data-live="stats">
+        <div><dd data-count>{{ stats.patients }}</dd><dt>Patients on record</dt></div>
+        <div><dd data-count>{{ stats.registered_by_phone }}</dd><dt>Registered by phone</dt></div>
+        <div><dd data-count>{{ stats.calls }}</dd><dt>Calls answered</dt></div>
+        <div><dd data-count>{{ stats.patients_by_state|length }}</dd><dt>States</dt></div>
+      </dl>
     </div>
-  {% elif term %}
-    <div class="empty"><p>No patients match “{{ term }}”.</p><a href="{{ url_for('dashboard.patient_list') }}">Show all patients</a></div>
-  {% else %}
-    <div class="empty"><p>No patients yet. They appear here as soon as a caller finishes registering.</p></div>
   {% endif %}
+
+  <section class="wrap section">
+    <div class="page-head">
+      {% if term %}<h1>Patients</h1>{% else %}<h2>Patients</h2>{% endif %}
+      <form role="search" method="get">
+        <input type="search" name="q" value="{{ term }}" placeholder="Name, phone or email" aria-label="Search patients">
+        <button class="button button-blue">Search</button>
+      </form>
+    </div>
+    <div data-live="patients">
+      {% if term %}
+        <p class="muted">{{ patients|length }} {{ 'match' if patients|length == 1 else 'matches' }} for “{{ term }}” · <a href="{{ url_for('dashboard.patient_list') }}">Clear search</a></p>
+      {% endif %}
+      {% if patients %}
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Date of birth</th><th>Phone</th><th>City</th><th>Insurance</th><th>Registered</th></tr></thead>
+            <tbody>
+              {% for patient in patients %}
+                {% set name = patient.first_name ~ ' ' ~ patient.last_name %}
+                <tr data-key="{{ patient.patient_id }}">
+                  <td><a class="row-link" href="{{ url_for('dashboard.patient_detail', patient_id=patient.patient_id) }}">{{ avatar(name) }}{{ name }}</a></td>
+                  <td class="num">{{ patient.date_of_birth|date }}</td>
+                  <td class="num">{{ patient.phone_number|phone }}</td>
+                  <td>{{ patient.city }}, {{ patient.state }}</td>
+                  <td>{{ patient.insurance_provider or '–' }}</td>
+                  <td class="num">{{ local_time(patient.created_at) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% elif term %}
+        <div class="panel empty"><p>No patients match “{{ term }}”. Try part of a name, or the last four digits of a phone number.</p></div>
+      {% else %}
+        <div class="panel empty"><p>No patients yet. They appear here as soon as a caller finishes registering.</p></div>
+      {% endif %}
+    </div>
+  </section>
 {% endblock %}

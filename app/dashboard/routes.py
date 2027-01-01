@@ -5,8 +5,9 @@ import uuid
 from flask import Blueprint, abort, render_template, request
 
 from ..database import session_scope
-from ..services import calls, patients
+from ..services import calls, patients, stats
 from ..validation import sanitize
+from .geography import STATE_CENTERS
 
 bp = Blueprint(
     "dashboard",
@@ -38,8 +39,16 @@ def format_date(value) -> str:
 def patient_list():
     term = sanitize(request.args.get("q", ""))
     with session_scope() as session:
+        totals = stats.get_stats(session)
         return render_template(
-            "patients.html", patients=patients.search_patients(session, term), term=term
+            "patients.html",
+            patients=patients.search_patients(session, term),
+            term=term,
+            stats=totals,
+            markers=[
+                {"location": STATE_CENTERS[state], "patients": count}
+                for state, count in totals.patients_by_state.items()
+            ],
         )
 
 

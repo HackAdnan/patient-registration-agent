@@ -195,13 +195,11 @@ def finish_call(
     caller_number: str | None,
     ended_reason: str | None,
     transcript: str | None,
-    recording_url: str | None,
 ) -> Call:
     """Store the end-of-call report. Safe to receive more than once."""
     call = get_or_create_call(session, call_id, caller_number)
     call.ended_reason = ended_reason
     call.transcript = transcript
-    call.recording_url = recording_url
     if call.status != Call.COMPLETED:
         call.status = Call.INCOMPLETE
     return call

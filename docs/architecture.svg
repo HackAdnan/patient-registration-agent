@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1130" width="1800" height="1130" font-family="Outfit, 'Segoe UI', system-ui, sans-serif">
+<title>System architecture</title>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.500" markerHeight="5.500" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0083bf"/></marker><marker id="o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.500" markerHeight="5.500" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d4501a"/></marker></defs>
+<rect width="1800" height="1130" fill="#fff"/>
+<text x="48" y="62" font-size="34" font-weight="600" fill="#001a61">Voice AI patient registration: system architecture</text>
+<text x="48" y="94" font-size="19" fill="#56648a">The LLM holds the conversation. The server holds the facts.</text>
+<rect x="48" y="330" width="150" height="110" rx="12" fill="#001a61" stroke="#001a61" stroke-width="1.5"/>
+<text x="123.0" y="379" text-anchor="middle" font-size="21" font-weight="600" fill="#fff">Caller</text>
+<text x="123.0" y="405" text-anchor="middle" font-size="16.5" fill="#dbe8fa">any phone</text>
+<rect x="300" y="130" width="340" height="500" rx="20" fill="#e3eefb"/>
+<text x="324" y="168" font-size="23" font-weight="600" fill="#001a61">Vapi</text>
+<text x="324" y="193" font-size="16.5" fill="#56648a">telephony and speech</text>
+<rect x="324" y="212" width="292" height="86" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="470.0" y="249" text-anchor="middle" font-size="21" font-weight="600" fill="#001a61">U.S. phone number</text>
+<text x="470.0" y="275" text-anchor="middle" font-size="16.5" fill="#56648a">+1 (720) 743-3166</text>
+<rect x="324" y="312" width="292" height="86" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="470.0" y="349" text-anchor="middle" font-size="21" font-weight="600" fill="#001a61">Speech to text</text>
+<text x="470.0" y="375" text-anchor="middle" font-size="16.5" fill="#56648a">Deepgram Nova-3, multilingual</text>
+<rect x="324" y="412" width="292" height="86" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="470.0" y="449" text-anchor="middle" font-size="21" font-weight="600" fill="#001a61">Turn-taking</text>
+<text x="470.0" y="475" text-anchor="middle" font-size="16.5" fill="#56648a">pauses, interruptions, silence checks</text>
+<rect x="324" y="512" width="292" height="92" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="470.0" y="552" text-anchor="middle" font-size="21" font-weight="600" fill="#001a61">Text to speech</text>
+<text x="470.0" y="578" text-anchor="middle" font-size="16.5" fill="#56648a">Ava&#x27;s voice</text>
+<rect x="300" y="720" width="340" height="100" rx="12" fill="#001a61" stroke="#001a61" stroke-width="1.5"/>
+<text x="470.0" y="764" text-anchor="middle" font-size="21" font-weight="600" fill="#fff">Gemini 3.1 Flash-Lite</text>
+<text x="470.0" y="790" text-anchor="middle" font-size="16.5" fill="#dbe8fa">decides what to say or which tool to call</text>
+<rect x="300" y="876" width="340" height="86" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="470.0" y="912" text-anchor="middle" font-size="18" font-weight="600" fill="#001a61">System prompt and tool definitions</text>
+<text x="470.0" y="938" text-anchor="middle" font-size="16.5" fill="#56648a">voice_agent/, pushed by setup_vapi.py</text>
+<rect x="850" y="130" width="560" height="832" rx="20" fill="#e9eefb"/>
+<text x="874" y="168" font-size="23" font-weight="600" fill="#001a61">Flask service on Vercel</text>
+<text x="874" y="193" font-size="16.5" fill="#56648a">one app, clear layers</text>
+<rect x="874" y="246" width="162" height="104" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="955.0" y="291" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Voice webhook</text>
+<text x="955.0" y="317" text-anchor="middle" font-size="16.5" fill="#56648a">/vapi/webhook</text>
+<rect x="1049" y="246" width="162" height="104" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1130.0" y="291" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">REST API</text>
+<text x="1130.0" y="317" text-anchor="middle" font-size="16.5" fill="#56648a">/patients</text>
+<rect x="1224" y="246" width="162" height="104" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1305.0" y="291" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Dashboard</text>
+<text x="1305.0" y="317" text-anchor="middle" font-size="16.5" fill="#56648a">/dashboard</text>
+<rect x="874" y="394" width="162" height="104" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="955.0" y="428" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Voice tools</text>
+<text x="955.0" y="454" text-anchor="middle" font-size="16.5" fill="#56648a">6 actions and</text>
+<text x="955.0" y="476" text-anchor="middle" font-size="16.5" fill="#56648a">a next-step hint</text>
+<rect x="874" y="556" width="232" height="106" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="990.0" y="591" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Call state</text>
+<text x="990.0" y="617" text-anchor="middle" font-size="16.5" fill="#56648a">draft, read-back, resume</text>
+<text x="990.0" y="639" text-anchor="middle" font-size="16.5" fill="#56648a">services/calls.py</text>
+<rect x="1154" y="556" width="232" height="106" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1270.0" y="591" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Patient service</text>
+<text x="1270.0" y="617" text-anchor="middle" font-size="16.5" fill="#56648a">create, update, soft delete</text>
+<text x="1270.0" y="639" text-anchor="middle" font-size="16.5" fill="#56648a">services/patients.py</text>
+<rect x="874" y="712" width="512" height="84" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1130.0" y="747" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Validation</text>
+<text x="1130.0" y="773" text-anchor="middle" font-size="16.5" fill="#56648a">one set of rules for phone calls and the API</text>
+<rect x="874" y="842" width="512" height="92" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1130.0" y="881" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Models and encryption</text>
+<text x="1130.0" y="907" text-anchor="middle" font-size="16.5" fill="#56648a">database constraints, AES with HMAC-SHA256</text>
+<rect x="1560" y="232" width="192" height="132" rx="12" fill="#001a61" stroke="#001a61" stroke-width="1.5"/>
+<text x="1656.0" y="281" text-anchor="middle" font-size="21" font-weight="600" fill="#fff">Evaluators</text>
+<text x="1656.0" y="307" text-anchor="middle" font-size="16.5" fill="#dbe8fa">and clinic staff,</text>
+<text x="1656.0" y="329" text-anchor="middle" font-size="16.5" fill="#dbe8fa">browser or curl</text>
+<rect x="1510" y="690" width="242" height="272" rx="20" fill="#e3eefb"/>
+<text x="1534" y="728" font-size="23" font-weight="600" fill="#001a61">Neon Postgres</text>
+<text x="1534" y="753" font-size="16.5" fill="#56648a">survives restarts</text>
+<rect x="1532" y="772" width="198" height="48" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1631.0" y="801" text-anchor="middle" font-size="17" font-weight="600" fill="#001a61">patients</text>
+<rect x="1532" y="832" width="198" height="48" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1631.0" y="861" text-anchor="middle" font-size="17" font-weight="600" fill="#001a61">calls</text>
+<rect x="1532" y="892" width="198" height="48" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1631.0" y="921" text-anchor="middle" font-size="17" font-weight="600" fill="#001a61">call_patients</text>
+<path d="M202 385 L292 385" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" marker-start="url(#b)"/>
+<path d="M470 638 L470 712" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" marker-start="url(#b)"/>
+<text x="486" y="668" text-anchor="start" font-size="16" fill="#24335c">transcript in,</text>
+<text x="486" y="688" text-anchor="start" font-size="16" fill="#24335c">reply or tool call out</text>
+<path d="M470 876 L470 828" fill="none" stroke="#0083bf" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#b)" />
+<path d="M644 272 L866 272" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<text x="752" y="222" text-anchor="middle" font-size="16" fill="#24335c">tool calls and</text>
+<text x="752" y="242" text-anchor="middle" font-size="16" fill="#24335c">call reports</text>
+<path d="M866 326 L648 326" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<text x="752" y="360" text-anchor="middle" font-size="16" fill="#24335c">result and next step</text>
+<text x="752" y="410" text-anchor="middle" font-size="16" fill="#24335c">HTTPS, with a</text>
+<text x="752" y="430" text-anchor="middle" font-size="16" fill="#24335c">shared secret</text>
+<path d="M955 350 L955 386" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M955 498 L955 548" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M1130 350 L1130 453 L1230 453 L1230 548" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M1305 350 L1305 548" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M1106 609 L1146 609" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M998 662 L998 704" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M1261 662 L1261 704" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M1130 796 L1130 834" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<path d="M1390 888 L1502 888" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" marker-start="url(#b)"/>
+<text x="1460" y="846" text-anchor="middle" font-size="16" fill="#24335c">SQL</text>
+<text x="1460" y="866" text-anchor="middle" font-size="16" fill="#24335c">over TLS</text>
+<path d="M1552 298 L1394 298" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<text x="1472" y="280" text-anchor="middle" font-size="16" fill="#24335c">view</text>
+<path d="M1656 228 L1656 200 L1130 200 L1130 238" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" />
+<text x="1472" y="192" text-anchor="middle" font-size="16" fill="#24335c">JSON requests</text>
+<circle cx="247" cy="358" r="15" fill="#d4501a"/><text x="247" y="364" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">1</text>
+<circle cx="324" cy="312" r="15" fill="#d4501a"/><text x="324" y="318" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">2</text>
+<circle cx="300" cy="720" r="15" fill="#d4501a"/><text x="300" y="726" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">3</text>
+<circle cx="752" cy="272" r="15" fill="#d4501a"/><text x="752" y="278" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">4</text>
+<circle cx="874" cy="712" r="15" fill="#d4501a"/><text x="874" y="718" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">5</text>
+<circle cx="752" cy="326" r="15" fill="#d4501a"/><text x="752" y="332" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">6</text>
+<line x1="48" x2="1752" y1="1000" y2="1000" stroke="#b9c9e2" stroke-width="1.5"/>
+<circle cx="64" cy="1038" r="15" fill="#d4501a"/><text x="64" y="1044" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">1</text>
+<text x="92" y="1044" font-size="18" fill="#24335c">The caller speaks, and Vapi answers the phone line.</text>
+<circle cx="644" cy="1038" r="15" fill="#d4501a"/><text x="644" y="1044" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">2</text>
+<text x="672" y="1044" font-size="18" fill="#24335c">Speech becomes text, and Vapi waits for the caller to finish.</text>
+<circle cx="1224" cy="1038" r="15" fill="#d4501a"/><text x="1224" y="1044" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">3</text>
+<text x="1252" y="1044" font-size="18" fill="#24335c">Gemini replies, or calls a tool to record a detail.</text>
+<circle cx="64" cy="1086" r="15" fill="#d4501a"/><text x="64" y="1092" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">4</text>
+<text x="92" y="1092" font-size="18" fill="#24335c">The tool call reaches the webhook.</text>
+<circle cx="644" cy="1086" r="15" fill="#d4501a"/><text x="644" y="1092" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">5</text>
+<text x="672" y="1092" font-size="18" fill="#24335c">The value is checked and saved to the call&#x27;s draft.</text>
+<circle cx="1224" cy="1086" r="15" fill="#d4501a"/><text x="1224" y="1092" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">6</text>
+<text x="1252" y="1092" font-size="18" fill="#24335c">The result and a next step go back, and Ava speaks.</text>
+</svg>

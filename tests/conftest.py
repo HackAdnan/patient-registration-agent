@@ -17,6 +17,7 @@ from app.config import normalize_database_url
 from app.database import Base, create_tables
 
 SECRET = "test-secret"
+ENCRYPTION_KEY = "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="
 CALLER = "+14155550123"
 
 VALID_PATIENT = {
@@ -35,7 +36,8 @@ VALID_PATIENT = {
 @pytest.fixture
 def app():
     url = normalize_database_url(os.environ.get("TEST_DATABASE_URL", "sqlite://"))
-    app = create_app({"TESTING": True, "DATABASE_URL": url, "VAPI_WEBHOOK_SECRET": SECRET})
+    app = create_app({"TESTING": True, "DATABASE_URL": url, "VAPI_WEBHOOK_SECRET": SECRET,
+                      "DATA_ENCRYPTION_KEY": ENCRYPTION_KEY})
     # Let the app's own 500 handler run instead of re-raising into the test.
     app.config["PROPAGATE_EXCEPTIONS"] = False
     if url == "sqlite://":  # one shared connection, or each would get an empty database

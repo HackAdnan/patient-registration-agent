@@ -4,20 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · Riverside Family Clinic</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="{{ url_for('dashboard.static', filename='icon.svg') }}">
+  <link rel="preload" href="{{ url_for('dashboard.static', filename='vendor/outfit-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('dashboard.static', filename='dashboard.css') }}">
   <script src="{{ url_for('dashboard.static', filename='dashboard.js') }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
 <body>
+  <a class="skip" href="#content">Skip to content</a>
   <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="{{ url_for('dashboard.patient_list') }}">Riverside Family Clinic</a>
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{{ url_for('dashboard.patient_list') }}">
+        <img src="{{ url_for('dashboard.static', filename='icon.svg') }}" alt="" width="32" height="32">
+        <span>Riverside <b>Family Clinic</b></span>
+      </a>
       <nav aria-label="Main">
         <a href="{{ url_for('dashboard.patient_list') }}" {% if section == 'patients' %}aria-current="page"{% endif %}>Patients</a>
         <a href="{{ url_for('dashboard.call_list') }}" {% if section == 'calls' %}aria-current="page"{% endif %}>Calls</a>
       </nav>
+      <a class="topbar-phone" href="tel:+1{{ config.PHONE_NUMBER }}">{{ config.PHONE_NUMBER|phone }}</a>
     </div>
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main id="content">{% block content %}{% endblock %}</main>
+  <footer>
+    <div class="wrap">
+      <p>A demo built for a technical assessment. Riverside Family Clinic is fictional, so please use made-up details.</p>
+      {% if config.DATA_ENCRYPTION_KEY %}<p>Call transcripts, street addresses and insurance IDs are encrypted before they are stored.</p>{% endif %}
+    </div>
+  </footer>
 </body>
 </html>
