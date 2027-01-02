@@ -235,6 +235,14 @@ def test_dashboard_numbers_and_globe_reflect_the_data(client, phone):
     assert "data-markers" not in client.get("/dashboard?q=leo").get_data(as_text=True)
 
 
+def test_browser_call_button_appears_only_with_a_public_key(app, client):
+    assert "Talk to Ava" not in client.get("/dashboard").get_data(as_text=True)
+    app.config["VAPI_PUBLIC_KEY"] = "public-key"
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert "Talk to Ava" in page and 'data-public-key="public-key"' in page
+    assert "Talk to Ava" not in client.get("/dashboard?q=jane").get_data(as_text=True)
+
+
 # --- Regressions found in review ---
 
 

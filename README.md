@@ -13,7 +13,7 @@ This is a technical assessment, not a healthcare product. Please use made-up pat
 
 ## Try it
 
-1. Call the number and register. Interrupt, correct a spelling, give a future birth date, or ask to start over.
+1. Call the number and register. Outside the U.S., or on a poor line, use **Talk to Ava in your browser** on the dashboard instead: it is the same agent without the phone network. Interrupt, correct a spelling, give a future birth date, or ask to start over.
 2. Open the dashboard, or run `curl "https://patient-registration-agent-adnan.vercel.app/patients?last_name=Davis"`.
 3. Call again and give the same phone number. Ava recognizes the record and offers to update it.
 4. Say yes when Ava offers a first appointment, and ask for something like "next Wednesday afternoon". Returning patients can move theirs with just their date of birth.
@@ -100,7 +100,7 @@ sequenceDiagram
 
 ### Dashboard
 
-Server-rendered pages with a small amount of plain JavaScript and no build step. Open a call while it's in progress to watch the details appear as the caller gives them. Finished calls get a **quality review**: why the patient called, how long it took, and whether Ava collected every required detail, read it back, saved it, told the caller and said goodbye. Each check is a fact read from the stored call, not an AI's opinion, so the same call always gets the same result. The globe marks the states patients live in. Two third-party files are bundled in `app/dashboard/static/vendor`: the [cobe](https://github.com/shuding/cobe) globe (MIT) and the [Outfit](https://fonts.google.com/specimen/Outfit) typeface (OFL). Animation is switched off for visitors who ask their device for reduced motion.
+Server-rendered pages with a small amount of plain JavaScript and no build step. Open a call while it's in progress to watch the details appear as the caller gives them. Finished calls get a **quality review**: why the patient called, how long it took, and whether Ava collected every required detail, read it back, saved it, told the caller and said goodbye. Each check is a fact read from the stored call, not an AI's opinion, so the same call always gets the same result. The globe marks the states patients live in. Three third-party files are bundled in `app/dashboard/static/vendor`: the [cobe](https://github.com/shuding/cobe) globe (MIT), Vapi's [web SDK](https://github.com/VapiAI/client-sdk-web) (MIT, loaded only when a browser call starts) and the [Outfit](https://fonts.google.com/specimen/Outfit) typeface (OFL). Animation is switched off for visitors who ask their device for reduced motion.
 
 ## REST API
 
@@ -187,6 +187,8 @@ The tests cover validation, the API, and the voice flow by sending the webhook t
 |---|---|---|
 | `DATABASE_URL` | Server | Postgres connection string |
 | `VAPI_WEBHOOK_SECRET` | Server and setup script | Shared secret sent with every webhook. If it's missing, all webhooks are rejected |
+| `VAPI_PUBLIC_KEY` | Server | Optional. A Vapi *public* key, which turns on the browser call button. Restrict it in Vapi to your site and assistant |
+| `VAPI_ASSISTANT_ID` | Server | Optional. The assistant that button calls |
 | `PHONE_NUMBER` | Server | Optional. The number shown on the dashboard, as ten digits |
 | `DATA_ENCRYPTION_KEY` | Server | Encrypts sensitive fields. Without it they are stored as plain text, with a warning in the log. Losing it makes them unreadable |
 | `LOG_LEVEL` | Server | Optional, defaults to `INFO` |
@@ -221,7 +223,7 @@ Everything goes to stdout. `patient_saved` has the final payload, `call_ended` h
 - **The clinic's calendar is simulated:** five visit times each weekday, up to 60 days ahead. Bookings are real rows, and a unique constraint stops two callers getting the same time.
 - **No migrations.** Tables are created during the build if they don't exist, so changing a column needs a manual step.
 - **`GET /patients` isn't paginated.**
-- **Free Vapi numbers may reject calls from outside the U.S.** From elsewhere, use "Talk" in the Vapi dashboard.
+- **International phone calls can sound bad.** In testing, a call from abroad connected but almost no audio got through, while browser calls were clear. Callers outside the U.S. should use the browser button.
 
 ## Next steps
 

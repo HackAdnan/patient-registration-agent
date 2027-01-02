@@ -38,7 +38,7 @@ VALID_PATIENT = {
 def app():
     url = normalize_database_url(os.environ.get("TEST_DATABASE_URL", "sqlite://"))
     app = create_app({"TESTING": True, "DATABASE_URL": url, "VAPI_WEBHOOK_SECRET": SECRET,
-                      "DATA_ENCRYPTION_KEY": ENCRYPTION_KEY})
+                      "DATA_ENCRYPTION_KEY": ENCRYPTION_KEY, "VAPI_PUBLIC_KEY": ""})
     # Let the app's own 500 handler run instead of re-raising into the test.
     app.config["PROPAGATE_EXCEPTIONS"] = False
     if url == "sqlite://":  # one shared connection, or each would get an empty database

@@ -82,6 +82,14 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .globe canvas:active { cursor: grabbing; }
 .globe figcaption { position: absolute; right: 0; top: 24px; color: var(--muted); font-size: 0.9375rem; }
 
+/* A call from the browser */
+.talk { display: flex; align-items: center; gap: 18px; max-width: 500px; margin-top: 24px; padding: 16px 18px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.talk > div { flex: 1; }
+.talk p { margin: 0; color: var(--navy); font-size: 1.0625rem; font-weight: 500; }
+.talk .button-quiet { background: var(--sky); }
+.talk-level { --level: 0; flex: none; width: 18px; height: 18px; margin: 12px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 calc(4px + var(--level) * 14px) rgb(0 155 222 / 0.22); transition: box-shadow 0.12s linear; }
+[hidden] { display: none !important; }
+
 /* Headline numbers, overlapping the hero */
 .stats { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: -56px 0 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
 .stats div { display: flex; flex-direction: column; padding: 24px 28px; }

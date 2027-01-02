@@ -2,7 +2,9 @@
 {% from "_macros.html" import avatar, local_time %}
 {% set section = "patients" %}
 {% block title %}Patients{% endblock %}
+{% set can_talk = config.VAPI_PUBLIC_KEY and not term %}
 {% block head %}
+  {% if can_talk %}<script type="module" src="{{ url_for('dashboard.static', filename='talk.js') }}"></script>{% endif %}
   {% if not term %}<script type="module" src="{{ url_for('dashboard.static', filename='globe.js') }}"></script>{% endif %}
 {% endblock %}
 {% block content %}
@@ -12,10 +14,27 @@
         <div class="hero-copy">
           <h1>Ava answers the phone.<br><em>Patients get registered.</em></h1>
           <p>Callers give their details in conversation. Ava checks them, reads them back, and adds the patient here.</p>
-          <div class="actions">
-            <a class="button" href="tel:+1{{ config.PHONE_NUMBER }}">Call {{ config.PHONE_NUMBER|phone }}</a>
-            <a class="button button-quiet" href="{{ url_for('dashboard.call_list') }}">See recent calls</a>
-          </div>
+          {% if can_talk %}
+            <div data-talk data-public-key="{{ config.VAPI_PUBLIC_KEY }}" data-assistant-id="{{ config.VAPI_ASSISTANT_ID }}" data-calls-url="{{ url_for('dashboard.call_list') }}">
+              <div class="actions" data-talk-idle>
+                <button class="button" type="button" data-talk-start>Talk to Ava in your browser</button>
+                <a class="button button-quiet" href="tel:+1{{ config.PHONE_NUMBER }}">Call {{ config.PHONE_NUMBER|phone }}</a>
+              </div>
+              <div class="talk" data-talk-panel hidden>
+                <span class="talk-level" data-talk-level aria-hidden="true"></span>
+                <div>
+                  <p data-talk-status role="status"></p>
+                  <a data-talk-live target="_blank" hidden>Watch this call live</a>
+                </div>
+                <button class="button button-quiet" type="button" data-talk-button>End call</button>
+              </div>
+            </div>
+          {% else %}
+            <div class="actions">
+              <a class="button" href="tel:+1{{ config.PHONE_NUMBER }}">Call {{ config.PHONE_NUMBER|phone }}</a>
+              <a class="button button-quiet" href="{{ url_for('dashboard.call_list') }}">See recent calls</a>
+            </div>
+          {% endif %}
         </div>
         <figure class="globe">
           <canvas data-markers='{{ markers|tojson }}' role="img" aria-label="Globe marking the {{ markers|length }} states where patients live"></canvas>
