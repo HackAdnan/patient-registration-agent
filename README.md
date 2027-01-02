@@ -16,7 +16,9 @@ This is a technical assessment, not a healthcare product. Please use made-up pat
 1. Call the number and register. Interrupt, correct a spelling, give a future birth date, or ask to start over.
 2. Open the dashboard, or run `curl "https://patient-registration-agent-adnan.vercel.app/patients?last_name=Davis"`.
 3. Call again and give the same phone number. Ava recognizes the record and offers to update it.
-4. Hang up halfway through a registration, then call back from the same phone and give the same name. Ava offers to pick up where you left off.
+4. Say yes when Ava offers a first appointment, and ask for something like "next Wednesday afternoon". Returning patients can move theirs with just their date of birth.
+5. Open the call on the dashboard to see its quality review.
+6. Hang up halfway through a registration, then call back from the same phone and give the same name. Ava offers to pick up where you left off.
 
 ## Architecture
 
@@ -37,6 +39,8 @@ This is a technical assessment, not a healthcare product. Please use made-up pat
 | `app/voice/tools.py` | What each tool does, and what to tell the model next |
 | `app/voice/speech.py` | Formatting stored values to be read aloud |
 | `app/services/calls.py` | The state of a registration in progress |
+| `app/services/appointments.py` | Open times, booking and moving a first appointment |
+| `app/services/review.py` | The quality review of a finished call |
 | `app/services/patients.py` | Patient create, read, update, soft delete and search |
 | `app/validation.py` | Field rules, shared by the API and the voice agent |
 | `app/models.py` | Tables and database constraints |
@@ -78,7 +82,7 @@ sequenceDiagram
 
 | Decision | Why | What it costs |
 |---|---|---|
-| One agent with seven tools, not several agents | Registration is a single task. Handing over between agents adds delay and ways to lose context | One longer prompt to maintain |
+| One agent with nine tools, not several agents | Registration is a single task. Handing over between agents adds delay and ways to lose context | One longer prompt to maintain |
 | The draft is stored on the server, not in the LLM's memory | Accurate read-backs, resumable calls, and rules the model can't skip | An extra round trip, about a second, whenever details are recorded |
 | Every tool result says what to do next | A small, free model follows an instruction in the latest result more reliably than a branch in a long prompt | Some conversation logic lives in `tools.py` as well as the prompt |
 | The voice agent calls the service layer directly, not its own REST API over HTTP | Same rules and code path, without a second network hop during a call | The two entry points are tested separately |
@@ -96,7 +100,7 @@ sequenceDiagram
 
 ### Dashboard
 
-Server-rendered pages with a small amount of plain JavaScript and no build step. Open a call while it's in progress to watch the details appear as the caller gives them. The globe marks the states patients live in. Two third-party files are bundled in `app/dashboard/static/vendor`: the [cobe](https://github.com/shuding/cobe) globe (MIT) and the [Outfit](https://fonts.google.com/specimen/Outfit) typeface (OFL). Animation is switched off for visitors who ask their device for reduced motion.
+Server-rendered pages with a small amount of plain JavaScript and no build step. Open a call while it's in progress to watch the details appear as the caller gives them. Finished calls get a **quality review**: why the patient called, how long it took, and whether Ava collected every required detail, read it back, saved it, told the caller and said goodbye. Each check is a fact read from the stored call, not an AI's opinion, so the same call always gets the same result. The globe marks the states patients live in. Two third-party files are bundled in `app/dashboard/static/vendor`: the [cobe](https://github.com/shuding/cobe) globe (MIT) and the [Outfit](https://fonts.google.com/specimen/Outfit) typeface (OFL). Animation is switched off for visitors who ask their device for reduced motion.
 
 ## REST API
 
@@ -214,10 +218,11 @@ Everything goes to stdout. `patient_saved` has the final payload, `call_ended` h
 - **Free tiers have limits.** Vapi's $5 starter credit covers a limited number of calls, and Gemini 3.1 Flash-Lite's free quota is 15 requests a minute and 500 a day.
 - **There is one LLM provider and no fallback.** Google's free tier sometimes answers that the model is overloaded, and a call can end if that happens partway through. What the caller gave so far is kept, so they can call back and resume.
 - **The first request after a quiet period is slower,** because the function and the database both have to wake. Vapi notifies the server as soon as a call connects, so this usually happens during the greeting.
+- **The clinic's calendar is simulated:** five visit times each weekday, up to 60 days ahead. Bookings are real rows, and a unique constraint stops two callers getting the same time.
 - **No migrations.** Tables are created during the build if they don't exist, so changing a column needs a manual step.
 - **`GET /patients` isn't paginated.**
 - **Free Vapi numbers may reject calls from outside the U.S.** From elsewhere, use "Talk" in the Vapi dashboard.
 
 ## Next steps
 
-Authentication and roles, Alembic migrations, pagination, automated conversation tests that run scripted callers against the prompt, a fallback LLM, and appointment scheduling.
+Authentication and roles, Alembic migrations, pagination, automated conversation tests that run scripted callers against the prompt, a fallback LLM, and a real calendar behind the appointments.

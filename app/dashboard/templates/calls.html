@@ -13,15 +13,16 @@
     {% if calls %}
       <div class="panel table-wrap">
         <table>
-          <thead><tr><th>Caller</th><th>Number</th><th>Started</th><th>Outcome</th></tr></thead>
+          <thead><tr><th>Caller</th><th>Number</th><th>Started</th><th>Outcome</th><th>Quality</th></tr></thead>
           <tbody>
-            {% for call in calls %}
+            {% for call, review in calls %}
               {% set name = caller_name(call) %}
               <tr data-key="{{ call.call_id }}">
                 <td><a class="row-link" href="{{ url_for('dashboard.call_detail', call_id=call.call_id) }}">{% if call.draft.get('first_name') %}{{ avatar(name|string) }}{% else %}<span class="avatar avatar-unknown" aria-hidden="true">?</span>{% endif %}{{ name }}</a></td>
                 <td class="num">{{ call.caller_number or 'Web call' }}</td>
                 <td class="num">{{ local_time(call.created_at) }}</td>
                 <td>{{ status_badge(call.status) }}</td>
+                <td class="num">{% if review and call.status == 'completed' %}{{ review.passed }} of {{ review.checks|length }}{% else %}–{% endif %}</td>
               </tr>
             {% endfor %}
           </tbody>

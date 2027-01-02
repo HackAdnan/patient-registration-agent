@@ -208,6 +208,30 @@ def _build_tools(server: dict) -> list[dict]:
             "Clear the details being collected and begin again, either because the caller asked "
             "to or to register another person. Records already saved are kept.",
         ),
+        tool(
+            "find_appointment_times",
+            "Look up open appointment times for a caller who wants one. Use only after "
+            "save_patient or begin_update has succeeded.",
+            {
+                "earliest_date": {
+                    "type": "string",
+                    "description": "First day that suits the caller, as MM/DD/YYYY. Work out "
+                    "phrases like 'next Tuesday' from today's date. Leave out if no preference.",
+                },
+                "part_of_day": {"type": "string", "enum": ["morning", "afternoon"]},
+            },
+        ),
+        tool(
+            "book_appointment",
+            "Book a time the caller has chosen, or move their appointment to it.",
+            {
+                "slot": {
+                    "type": "string",
+                    "description": "The slot value exactly as find_appointment_times returned it.",
+                }
+            },
+            ["slot"],
+        ),
         # Vapi cuts off a goodbye attached to endCall itself. Saying it in a separate,
         # blocking step means it finishes, and the model's next turn adds a short pause.
         tool(

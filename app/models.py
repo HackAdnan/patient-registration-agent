@@ -154,3 +154,14 @@ class Call(Base):
         ),
         Index("ix_calls_caller_number", "caller_number"),
     )
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+
+    appointment_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("patients.patient_id"), index=True)
+    call_id: Mapped[str | None] = mapped_column(ForeignKey("calls.call_id"))
+    # Clinic local time. Unique, so two callers can never be given the same slot.
+    starts_at: Mapped[datetime] = mapped_column(DateTime, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

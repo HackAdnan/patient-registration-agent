@@ -35,6 +35,15 @@
           <div><dt>Address</dt><dd>{{ patient.address_line_1 }}{% if patient.address_line_2 %}, {{ patient.address_line_2 }}{% endif %}<br>{{ patient.city }}, {{ patient.state }} {{ patient.zip_code }}</dd></div>
         </dl>
       </section>
+      {% if appointment %}
+        <section>
+          <h2>Next appointment</h2>
+          <dl>
+            {{ detail('When', appointment.starts_at|appointment_time) }}
+            {{ detail('Booked by', 'Ava, during a call') }}
+          </dl>
+        </section>
+      {% endif %}
       <section>
         <h2>Insurance</h2>
         <dl>

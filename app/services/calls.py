@@ -178,14 +178,19 @@ def save_patient(session: Session, call: Call) -> Patient:
     except patients.PatientNotFound:  # new, or deleted by staff during the call
         patient = patients.create_patient(session, call.draft)
 
-    if patient not in call.patients:
-        call.patients.append(patient)
+    link_patient(call, patient)
     # A repeated save, or a late correction, now edits this record instead of adding another.
     call.editing_patient_id = patient.patient_id
     call.original = dict(call.draft)
-    call.status = Call.COMPLETED
     session.flush()
     return patient
+
+
+def link_patient(call: Call, patient: Patient) -> None:
+    """Record that this call achieved something for this patient."""
+    if patient not in call.patients:
+        call.patients.append(patient)
+    call.status = Call.COMPLETED
 
 
 def finish_call(

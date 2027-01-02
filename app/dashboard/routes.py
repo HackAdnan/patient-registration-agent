@@ -5,7 +5,8 @@ import uuid
 from flask import Blueprint, abort, render_template, request
 
 from ..database import session_scope
-from ..services import calls, patients, stats
+from ..services import appointments, calls, patients, stats
+from ..services.review import review_call
 from ..validation import sanitize
 from .geography import STATE_CENTERS
 
@@ -35,6 +36,17 @@ def format_date(value) -> str:
     return patients.format_date(value)
 
 
+@bp.app_template_filter("appointment_time")
+def format_appointment_time(value) -> str:
+    return appointments.describe(value)
+
+
+@bp.app_template_filter("duration")
+def format_duration(value) -> str:
+    minutes, seconds = divmod(round(value.total_seconds()), 60)
+    return f"{minutes} min {seconds} sec" if minutes else f"{seconds} sec"
+
+
 @bp.get("")
 def patient_list():
     term = sanitize(request.args.get("q", ""))
@@ -55,9 +67,11 @@ def patient_list():
 @bp.get("/patients/<uuid:patient_id>")
 def patient_detail(patient_id: uuid.UUID):
     with session_scope() as session:
+        patient = patients.get_patient(session, patient_id)
         return render_template(
             "patient.html",
-            patient=patients.get_patient(session, patient_id),
+            patient=patient,
+            appointment=appointments.next_appointment(session, patient),
             calls=calls.list_calls_for_patient(session, patient_id),
         )
 
@@ -65,7 +79,10 @@ def patient_detail(patient_id: uuid.UUID):
 @bp.get("/calls")
 def call_list():
     with session_scope() as session:
-        return render_template("calls.html", calls=calls.list_recent_calls(session))
+        recent = calls.list_recent_calls(session)
+        return render_template(
+            "calls.html", calls=[(call, review_call(call)) for call in recent]
+        )
 
 
 @bp.get("/calls/<call_id>")
@@ -74,4 +91,4 @@ def call_detail(call_id: str):
         call = calls.get_call(session, call_id)
         if call is None:
             abort(404, description="Call not found.")
-        return render_template("call.html", call=call)
+        return render_template("call.html", call=call, review=review_call(call))

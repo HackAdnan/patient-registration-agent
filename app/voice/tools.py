@@ -10,12 +10,13 @@ Argument schemas live in voice_agent/assistant.py and must match these names.
 
 import logging
 import time
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from ..models import Call
-from ..services import calls
-from ..validation import FIELDS, ValidationError, clean_date_of_birth, sanitize
+from ..models import Call, Patient
+from ..services import appointments, calls
+from ..validation import DATE_FORMAT, FIELDS, ValidationError, clean_date_of_birth, sanitize
 from .speech import build_read_back
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,11 @@ SAVED_TOO_SOON = {
         "Not saved. Read the details back first, and call save_patient only after the caller "
         "has answered that they are correct."
     ),
+}
+
+REGISTER_FIRST = {
+    "ok": False,
+    "next": "Appointments come after registration. Say so, and finish registering them first.",
 }
 
 SAVE_FAILED = {
@@ -88,7 +94,8 @@ def begin_update(session: Session, call: Call, arguments: dict) -> dict:
         "first_name": patient.first_name,
         "next": (
             "Identity confirmed. Ask what they would like to change, and record only that. "
-            "Do not ask for details that are already on file."
+            "Do not ask for details that are already on file. If they only want an "
+            "appointment, go straight to find_appointment_times."
         ),
     }
 
@@ -129,13 +136,19 @@ def save_patient(session: Session, call: Call, arguments: dict) -> dict:
     except ValidationError as exc:
         return {"ok": False, "invalid": exc.fields,
                 "next": "Not saved. Ask again for only: " + ", ".join(exc.fields) + "."}
+    offer = (
+        "Is there anything else I can help you with?"
+        if was_edit
+        else "Would you like to schedule your first appointment while I have you?"
+    )
     return {
         "ok": True,
         "next": (
             f"{'Updated' if was_edit else 'Registered'} successfully. Say: \"You're all set, "
-            f"{patient.first_name}. Is there anything else I can help you with?\" Do not end "
-            "the call until they have answered. If they want to register someone else, call "
-            "start_over and begin with that person's name; this record is safe."
+            f"{patient.first_name}. {offer}\" Do not end the call until they have answered. If "
+            "they want an appointment, ask what day or time suits them, then call "
+            "find_appointment_times. If they want to register someone else, call start_over and "
+            "begin with that person's name; this record is safe."
         ),
     }
 
@@ -143,6 +156,50 @@ def save_patient(session: Session, call: Call, arguments: dict) -> dict:
 def start_over(session: Session, call: Call, arguments: dict) -> dict:
     calls.start_over(call)
     return {"ok": True, "next": "Ready for a fresh start. Begin again by asking for the name."}
+
+
+def find_appointment_times(session: Session, call: Call, arguments: dict) -> dict:
+    if _identified_patient(session, call) is None:
+        return REGISTER_FIRST
+    try:
+        earliest = datetime.strptime(str(arguments.get("earliest_date") or ""), DATE_FORMAT).date()
+    except ValueError:
+        earliest = None  # no preference, or not a date: offer the next openings
+    open_times = appointments.find_open_times(
+        session, earliest=earliest, part_of_day=arguments.get("part_of_day")
+    )
+    if not open_times:
+        return {"ok": False, "next": "Nothing is open then. Ask for another day within 60 days."}
+    return {
+        "ok": True,
+        "open_times": [
+            {"slot": slot.isoformat(timespec="minutes"), "say": appointments.describe(slot)}
+            for slot in open_times
+        ],
+        "next": (
+            "Offer one or two of these in a natural sentence, and mention it if they aren't on "
+            "the day the caller asked for. When they choose, call book_appointment with its slot."
+        ),
+    }
+
+
+def book_appointment(session: Session, call: Call, arguments: dict) -> dict:
+    patient = _identified_patient(session, call)
+    if patient is None:
+        return REGISTER_FIRST
+    try:
+        slot = datetime.fromisoformat(str(arguments.get("slot")))
+        appointment = appointments.book(session, patient, call, slot)
+        calls.link_patient(call, patient)
+    except (ValueError, appointments.SlotUnavailable):
+        return {"ok": False, "next": "That time isn't open. Call find_appointment_times again."}
+    return {
+        "ok": True,
+        "next": (
+            f"Booked for {appointments.describe(appointment.starts_at)}. Confirm that day and "
+            "time to the caller in one sentence, then ask if there is anything else."
+        ),
+    }
 
 
 def say_goodbye(session: Session, call: Call, arguments: dict) -> dict:
@@ -158,8 +215,15 @@ HANDLERS = {
     "review_details": review_details,
     "save_patient": save_patient,
     "start_over": start_over,
+    "find_appointment_times": find_appointment_times,
+    "book_appointment": book_appointment,
     "say_goodbye": say_goodbye,
 }
+
+
+def _identified_patient(session: Session, call: Call) -> Patient | None:
+    """Someone this call has just saved, or who has confirmed their date of birth."""
+    return session.get(Patient, call.editing_patient_id) if call.editing_patient_id else None
 
 
 def _make_offer(session: Session, call: Call) -> dict | None:

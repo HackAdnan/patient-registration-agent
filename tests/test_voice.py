@@ -229,7 +229,7 @@ def test_dashboard_numbers_and_globe_reflect_the_data(client, phone):
 
     page = client.get("/dashboard").get_data(as_text=True)
     numbers = [int(n) for n in re.findall(r"<dd data-count>(\d+)</dd>", page)]
-    assert numbers == [3, 2, 2, 2]  # patients, by phone, calls, states
+    assert numbers == [3, 2, 2, 0]  # patients, by phone, calls, appointments
     markers = json.loads(re.search(r"data-markers='(.*?)'", page).group(1))
     assert sorted(marker["patients"] for marker in markers) == [1, 2]
     assert "data-markers" not in client.get("/dashboard?q=leo").get_data(as_text=True)

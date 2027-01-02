@@ -25,6 +25,22 @@
       {% endif %}
     </section>
     <section>
+      {% if review %}
+        <h2>Call review</h2>
+        <div class="panel review">
+          <dl>
+            <div><dt>Reason</dt><dd>{{ review.reason }}</dd></div>
+            <div><dt>Length</dt><dd>{{ review.length|duration }}</dd></div>
+            {% if call.transcript %}<div><dt>Caller turns</dt><dd>{{ review.caller_turns }}</dd></div>{% endif %}
+            <div><dt>Quality</dt><dd>{{ review.passed }} of {{ review.checks|length }}</dd></div>
+          </dl>
+          <ul class="checks">
+            {% for label, ok in review.checks %}
+              <li class="{{ 'pass' if ok else 'miss' }}"><span>{{ 'Done' if ok else 'Missed' }}</span>{{ label }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
       <h2>Transcript</h2>
       {{ transcript(call) }}
     </section>

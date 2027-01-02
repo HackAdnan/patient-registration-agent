@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import Call, Patient
+from ..models import Appointment, Call, Patient
 
 
 @dataclass(frozen=True)
@@ -13,6 +13,7 @@ class Stats:
     patients_by_state: dict[str, int]
     calls: int
     registered_by_phone: int
+    appointments: int
 
     @property
     def patients(self) -> int:
@@ -28,8 +29,15 @@ def get_stats(session: Session) -> Stats:
         .join(Call.patients)
         .where(Patient.deleted_at.is_(None))
     )
+    appointments = (
+        select(func.count())
+        .select_from(Appointment)
+        .join(Patient)
+        .where(Patient.deleted_at.is_(None))
+    )
     return Stats(
         patients_by_state={state: count for state, count in by_state},
         calls=session.scalar(select(func.count()).select_from(Call)),
         registered_by_phone=session.scalar(registered_by_phone),
+        appointments=session.scalar(appointments),
     )

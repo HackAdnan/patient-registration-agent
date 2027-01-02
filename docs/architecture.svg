@@ -42,7 +42,7 @@
 <text x="1305.0" y="317" text-anchor="middle" font-size="16.5" fill="#56648a">/dashboard</text>
 <rect x="874" y="394" width="162" height="104" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
 <text x="955.0" y="428" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Voice tools</text>
-<text x="955.0" y="454" text-anchor="middle" font-size="16.5" fill="#56648a">7 actions and</text>
+<text x="955.0" y="454" text-anchor="middle" font-size="16.5" fill="#56648a">9 actions and</text>
 <text x="955.0" y="476" text-anchor="middle" font-size="16.5" fill="#56648a">a next-step hint</text>
 <rect x="874" y="556" width="232" height="106" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
 <text x="990.0" y="591" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Call state</text>
@@ -65,12 +65,14 @@
 <rect x="1510" y="690" width="242" height="272" rx="20" fill="#e3eefb"/>
 <text x="1534" y="728" font-size="23" font-weight="600" fill="#001a61">Neon Postgres</text>
 <text x="1534" y="753" font-size="16.5" fill="#56648a">survives restarts</text>
-<rect x="1532" y="772" width="198" height="48" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
-<text x="1631.0" y="801" text-anchor="middle" font-size="17" font-weight="600" fill="#001a61">patients</text>
-<rect x="1532" y="832" width="198" height="48" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
-<text x="1631.0" y="861" text-anchor="middle" font-size="17" font-weight="600" fill="#001a61">calls</text>
-<rect x="1532" y="892" width="198" height="48" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
-<text x="1631.0" y="921" text-anchor="middle" font-size="17" font-weight="600" fill="#001a61">call_patients</text>
+<rect x="1532" y="764" width="198" height="40" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1631.0" y="789" text-anchor="middle" font-size="16" font-weight="600" fill="#001a61">patients</text>
+<rect x="1532" y="811" width="198" height="40" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1631.0" y="836" text-anchor="middle" font-size="16" font-weight="600" fill="#001a61">calls</text>
+<rect x="1532" y="858" width="198" height="40" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1631.0" y="883" text-anchor="middle" font-size="16" font-weight="600" fill="#001a61">call_patients</text>
+<rect x="1532" y="905" width="198" height="40" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
+<text x="1631.0" y="930" text-anchor="middle" font-size="16" font-weight="600" fill="#001a61">appointments</text>
 <path d="M202 385 L292 385" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" marker-start="url(#b)"/>
 <path d="M470 638 L470 712" fill="none" stroke="#0083bf" stroke-width="3"  marker-end="url(#b)" marker-start="url(#b)"/>
 <text x="486" y="668" text-anchor="start" font-size="16" fill="#24335c">transcript in,</text>
