@@ -9,6 +9,7 @@ Argument schemas live in voice_agent/assistant.py and must match these names.
 """
 
 import logging
+import time
 
 from sqlalchemy.orm import Session
 
@@ -23,6 +24,10 @@ logger = logging.getLogger(__name__)
 _PLACEHOLDERS = {"", "null", "n/a", "unknown", "undefined", "not provided"}
 # Also placeholders, except in name fields: Na and None are real surnames.
 _PLACEHOLDERS_UNLESS_NAME = {"na", "none"}
+
+# With the model's own response time on top, callers get over a second of quiet
+# between the goodbye and the line closing.
+PAUSE_AFTER_GOODBYE = 0.7
 
 SAVED_TOO_SOON = {
     "ok": False,
@@ -128,8 +133,8 @@ def save_patient(session: Session, call: Call, arguments: dict) -> dict:
         "ok": True,
         "next": (
             f"{'Updated' if was_edit else 'Registered'} successfully. Say: \"You're all set, "
-            f"{patient.first_name}. Is there anything else I can help you with?\" Do not call "
-            "endCall until they have answered. If they want to register someone else, call "
+            f"{patient.first_name}. Is there anything else I can help you with?\" Do not end "
+            "the call until they have answered. If they want to register someone else, call "
             "start_over and begin with that person's name; this record is safe."
         ),
     }
@@ -140,6 +145,12 @@ def start_over(session: Session, call: Call, arguments: dict) -> dict:
     return {"ok": True, "next": "Ready for a fresh start. Begin again by asking for the name."}
 
 
+def say_goodbye(session: Session, call: Call, arguments: dict) -> dict:
+    """Vapi speaks the goodbye before it calls this. See voice_agent/assistant.py."""
+    time.sleep(PAUSE_AFTER_GOODBYE)
+    return {"ok": True, "next": "The goodbye has been said. Call endCall now and say nothing more."}
+
+
 HANDLERS = {
     "record_details": record_details,
     "begin_update": begin_update,
@@ -147,6 +158,7 @@ HANDLERS = {
     "review_details": review_details,
     "save_patient": save_patient,
     "start_over": start_over,
+    "say_goodbye": say_goodbye,
 }
 
 

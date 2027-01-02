@@ -42,7 +42,7 @@
 <text x="1305.0" y="317" text-anchor="middle" font-size="16.5" fill="#56648a">/dashboard</text>
 <rect x="874" y="394" width="162" height="104" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
 <text x="955.0" y="428" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Voice tools</text>
-<text x="955.0" y="454" text-anchor="middle" font-size="16.5" fill="#56648a">6 actions and</text>
+<text x="955.0" y="454" text-anchor="middle" font-size="16.5" fill="#56648a">7 actions and</text>
 <text x="955.0" y="476" text-anchor="middle" font-size="16.5" fill="#56648a">a next-step hint</text>
 <rect x="874" y="556" width="232" height="106" rx="12" fill="#fff" stroke="#b9c9e2" stroke-width="1.5"/>
 <text x="990.0" y="591" text-anchor="middle" font-size="19" font-weight="600" fill="#001a61">Call state</text>

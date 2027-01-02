@@ -22,7 +22,6 @@ GOODBYES = {
     "en": "Thanks for calling, and take care. Goodbye!",
     "es": "Gracias por llamar, y cuídese mucho. ¡Adiós!",
 }
-PAUSE_BEFORE_HANGUP = ' <break time="1.5s"/>'
 
 FIELD_DESCRIPTIONS = {
     "first_name": "Patient's first name. Letters, hyphens and apostrophes only.",
@@ -132,7 +131,7 @@ def _build_tools(server: dict) -> list[dict]:
     optional_fields = [name for name, field in FIELDS.items() if not field.required]
 
     def tool(name: str, description: str, properties: dict | None = None,
-             required: list[str] | None = None, filler: str = "") -> dict:
+             required: list[str] | None = None, messages: list[dict] | None = None) -> dict:
         return {
             "type": "function",
             "server": server,
@@ -145,9 +144,9 @@ def _build_tools(server: dict) -> list[dict]:
                     "required": required or [],
                 },
             },
-            "messages": [
+            "messages": messages or [
                 # An empty message silences Vapi's default "hold on a sec" filler.
-                {"type": "request-start", "content": filler},
+                {"type": "request-start", "content": ""},
                 {
                     "type": "request-response-delayed",
                     "timingMilliseconds": 4000,
@@ -209,18 +208,22 @@ def _build_tools(server: dict) -> list[dict]:
             "Clear the details being collected and begin again, either because the caller asked "
             "to or to register another person. Records already saved are kept.",
         ),
-        {
-            "type": "endCall",
-            "messages": [
+        # Vapi cuts off a goodbye attached to endCall itself. Saying it in a separate,
+        # blocking step means it finishes, and the model's next turn adds a short pause.
+        tool(
+            "say_goodbye",
+            "Say goodbye when the caller has nothing else to ask or wants to stop. "
+            "Call endCall straight after it.",
+            messages=[
                 {
                     "type": "request-start",
-                    # Hang up only once the goodbye has been spoken, not while it plays.
                     "blocking": True,
                     "contents": [
-                        {"type": "text", "text": text + PAUSE_BEFORE_HANGUP, "language": language}
+                        {"type": "text", "text": text, "language": language}
                         for language, text in GOODBYES.items()
                     ],
                 }
             ],
-        },
+        ),
+        {"type": "endCall", "messages": [{"type": "request-start", "content": ""}]},
     ]

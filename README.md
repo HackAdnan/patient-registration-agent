@@ -78,7 +78,7 @@ sequenceDiagram
 
 | Decision | Why | What it costs |
 |---|---|---|
-| One agent with six tools, not several agents | Registration is a single task. Handing over between agents adds delay and ways to lose context | One longer prompt to maintain |
+| One agent with seven tools, not several agents | Registration is a single task. Handing over between agents adds delay and ways to lose context | One longer prompt to maintain |
 | The draft is stored on the server, not in the LLM's memory | Accurate read-backs, resumable calls, and rules the model can't skip | An extra round trip, about a second, whenever details are recorded |
 | Every tool result says what to do next | A small, free model follows an instruction in the latest result more reliably than a branch in a long prompt | Some conversation logic lives in `tools.py` as well as the prompt |
 | The voice agent calls the service layer directly, not its own REST API over HTTP | Same rules and code path, without a second network hop during a call | The two entry points are tested separately |
